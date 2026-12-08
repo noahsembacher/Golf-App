@@ -13,6 +13,8 @@ Private, inoffizielle Web-App (PWA) für Runden am Golfplatz Gut Freiberg.
 - Verlauf mit inoffizieller Handicap-Schätzung (WHS Score Differentials) und Statistik pro Loch
 - GPS: Schlaglänge messen (Start am Ball, Distanz live, als Drive-Länge eintragen); Bildschirm bleibt während der Runde an (Profil)
 - Letzte Mitspieler mit einem Tipp hinzufügen, Notizen pro Runde, Ergebnis als Text teilen
+- GPS-Karte (Satellitenbild Esri, Leaflet in `vendor/`): Standort, Distanz zum Grün vorne/Mitte/hinten, Messpunkt; Grünpunkte misst man selbst ein (Profil `gr`)
+- Gesamtkonzept und Roadmap: `KONZEPT.md`
 - Live-Stand per geheimem Link teilen (`?live=<code>`), Flightpartner sehen Stand und Scorekarte ohne Anmeldung
 
 ## Firebase

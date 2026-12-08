@@ -226,7 +226,8 @@ function evalE(r,C,k,from=0,to=C.N){
  const o={n:0,g:0,par:0,net:0,pts:0,gp:0,dist:[0,0,0,0,0],pt:{3:[0,0],4:[0,0],5:[0,0]},putts:0,ph:0,one:0,three:0,fw:0,l:0,r:0,fwN:0,dl:[],gir:0,girN:0,pGir:0,ud:[0,0],ss:[0,0],ob:0,ws:0,un:0,fb:0};
  for(let i=from;i<to;i++){const c=cell(r,C,k,i),st=(r.st[k]||[])[i]||{};if(!c.done||c.x)continue;
   o.n++;o.g+=c.g;o.par+=c.par;o.net+=c.net;o.pts+=c.pts;o.gp+=c.gp;const d=c.g-c.par;o.dist[d<=-2?0:d===-1?1:d===0?2:d===1?3:4]++;o.pt[c.par][0]+=c.g;o.pt[c.par][1]++;
-  let gir=null;if(st.p!=null){o.ph++;o.putts+=st.p;if(st.p===1)o.one++;if(st.p>=3)o.three++;o.girN++;gir=c.g-st.p<=c.par-2;if(gir){o.gir++;o.pGir+=st.p}}
+  let gir=st.gr!=null?st.gr:st.p!=null?c.g-st.p<=c.par-2:null;if(st.p!=null){o.ph++;o.putts+=st.p;if(st.p===1)o.one++;if(st.p>=3)o.three++;if(gir)o.pGir+=st.p}
+  if(gir!=null){o.girN++;if(gir)o.gir++}
   if(c.par>3&&st.d){o.fwN++;o[st.d==='fw'?'fw':st.d]++}if(st.dl)o.dl.push(+st.dl);
   o.ob+=st.ob||0;o.ws+=st.ws||0;o.un+=st.un||0;if(st.bk==='fb')o.fb++;
   if(gir!==true&&st.ud!=null){o.ud[1]++;if(st.ud)o.ud[0]++}
@@ -324,12 +325,12 @@ function vHole(r){const C=ctx(r);let i=Math.min(r.at||0,C.N-1);const n=C.hs[i],h
 function drvPick(r,C,i){const t=C.teams.find(t=>t.k===UI.se)||C.teams[0];const dv=(r.drv=r.drv||{})[t.k]||[];const cnt=t.members.map(m=>dv.filter(x=>x===m).length);
  return`<div class="st"><h3>Drive von (${esc(t.name)})</h3><div class="chips">${t.members.map((m,j)=>`<button class="chip" data-a="drv" data-k="${t.k}" data-v="${m}" aria-pressed="${dv[i]===m}">${esc(r.players[m].name)} · ${cnt[j]}×</button>`).join('')}</div>${C.f.tx&&C.N===18?`<p class="fine">Texas: jeder Spieler mindestens ${C.f.tx} Drives.</p>`:''}</div>`}
 function statBox(r,C,i){const k=UI.se,st=((r.st[k]=r.st[k]||[])[i])||{},c=cell(r,C,k,i),par=c.par;
- const gir=c.done&&!c.x&&st.p!=null?(c.g-st.p<=par-2):null;
+ const auto=c.done&&!c.x&&st.p!=null?(c.g-st.p<=par-2):null,gir=st.gr!=null?st.gr:auto;
  const ch=(f,v,l)=>`<button class="chip" data-a="st" data-f="${f}" data-v="${v}" aria-pressed="${st[f]===v}">${l}</button>`;
  const cnt=(f,l)=>`<div><div class="stp s" style="justify-content:center"><button data-a="sn" data-f="${f}" data-v="-1" aria-label="${l} weniger">−</button><output>${st[f]||0}</output><button data-a="sn" data-f="${f}" data-v="1" aria-label="${l} mehr">+</button></div>${l}</div>`;
  return`<div class="st"><h3>Statistik</h3>${C.ents.length>1?`<div class="chips" style="margin-bottom:6px">${C.ents.map(e=>`<button class="chip" data-a="se" data-v="${e.k}" aria-pressed="${e.k===k}">${esc(e.name)}</button>`).join('')}</div>`:''}
  <div class="row"><div class="sp"><div class="lab">Putts</div><div class="stp s"><button data-a="pt" data-v="-1" aria-label="Ein Putt weniger">−</button><output>${st.p??'–'}</output><button data-a="pt" data-v="1" aria-label="Ein Putt mehr">+</button></div></div>
-  <div class="sp"><div class="lab">Grün in Regulation</div><b style="font-size:20px;display:block;min-height:30px;line-height:30px;white-space:nowrap">${gir==null?'<span class="mut" style="font-size:15px">noch offen</span>':gir?'Ja':'Nein'}</b></div></div>
+  <div class="sp"><div class="lab">Grün in Regulation</div><div class="chips">${ch('gr',true,'Ja')}${ch('gr',false,'Nein')}</div></div></div>
  ${par>3?`<div class="lab">Abschlag</div><div class="chips">${ch('d','l','Links')}${ch('d','fw','Fairway')}${ch('d','r','Rechts')}</div>
   <div class="lab"><label for="dl">Drive-Länge in Metern</label></div><input id="dl" data-sf="dl" inputmode="numeric" value="${esc(st.dl??'')}" placeholder="optional" style="max-width:140px">`:''}
  <div class="lab">Strafschläge</div><div class="pen">${cnt('ob','Out')}${cnt('ws','Wasser')}${cnt('un','Unspielbar')}</div>
@@ -454,7 +455,7 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g
  const st=((r.st[UI.se]=r.st[UI.se]||[])[i]=r.st[UI.se][i]||{});
  if(a==='pt'){const p=st.p;st.p=p==null?(+v>0?2:1):p+ +v;if(st.p<0)st.p=null;save(r);return render()}
  if(a==='sn'){const f=b.dataset.f;st[f]=Math.max(0,(st[f]||0)+ +v);save(r);return render()}
- if(a==='st'){const f=b.dataset.f;let val=v==='true'?true:v==='false'?false:v;st[f]=st[f]===val&&val!==''?(f==='ud'?undefined:''):val;if(f==='ud'&&st[f]===undefined)delete st.ud;save(r);return render()}});
+ if(a==='st'){const f=b.dataset.f;let val=v==='true'?true:v==='false'?false:v;const tb=f==='ud'||f==='gr';st[f]=st[f]===val&&val!==''?(tb?undefined:''):val;if(tb&&st[f]===undefined)delete st[f];save(r);return render()}});
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
  if(DRAFT&&(d.p!=null||d.f||d.ov)){if(d.p!=null)DRAFT.players[+d.p][d.k]=t.value;else if(d.f==='allow')DRAFT.allow=t.value===''?null:+t.value;else if(d.f)DRAFT[d.f]=t.value;else if(d.ov)DRAFT.ov[d.ov]=t.value;
   if(d.k==='team'||d.k==='tee'||d.f==='date')return;if(!d.ov&&d.f!=='allow'){const pv=$('#pv');if(pv)pv.innerHTML=preview(DRAFT)}return}

@@ -145,7 +145,7 @@ const F={
  green:{n:'Greensome',d:'beide abschlagen, dann abwechselnd',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  chap:{n:'Chapman',d:'Ballwechsel nach dem Abschlag',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  skins:{n:'Skins',d:'Lochgewinn mit Übertrag',ball:'ind',modes:{skins:100},min:2,max:4}};
-const VER='Version 9 · GPS-Karte';
+const VER='Version 9.1 · GPS-Karte';
 const MODE={stroke:'Zählspiel',stable:'Stableford',match:'Matchplay',skins:'Skins'};
 
 /* ===== Hilfen ===== */
@@ -569,7 +569,7 @@ function vGps(r){const n=gpsHole(),h=H[n-1],g=grOf(n),d=gpsDists(n),set=UI.gset,
  <section class="hole"><div class="hh ${front?'y':'b'}"><button data-a="gh" data-v="-1" aria-label="Vorheriges Loch"${n>1?'':' disabled'}>‹</button>
   <div class="c"><small>LOCH</small><span class="n" style="font-size:44px">${n}</span><span>Par ${h.par} · ${T.c} ${T.len[n-1]} m</span></div>
   <button data-a="gh" data-v="1" aria-label="Nächstes Loch"${n<18?'':' disabled'}>›</button></div>
-  <div class="gds">${big('f')}${big('m')}${big('b')}</div>
+  <div class="gds">${big('f')}${big('m')}${big('b')}</div>${(cl=>cl?`<p class="fine" style="text-align:center;margin:6px 0">Schläger zur Mitte: <b>${esc(cl[0])}</b> (${cl[1]} m)</p>`:'')(clubFor(d.m))}
   <div id="map" class="map" data-keep></div>
   <div class="st" style="padding-top:8px"><p class="fine" style="margin:0">${UI.gerr?esc(UI.gerr):ME?`Dein Standort ist auf etwa ±${Math.round(ME.acc)} m genau${ME.acc>15?' (schwaches Signal, kurz warten)':''}.`:'Suche GPS …'}</p>
   ${tgt?`<p style="margin:6px 0 0">${tgt}</p>`:`<p class="fine" style="margin:6px 0 0">Tipp auf die Karte, um einen Punkt zu messen, z. B. bis zum Bunker oder zur Vorlage.</p>`}</div>
@@ -600,6 +600,13 @@ function mapSync(){const el=$('#map');if(!el){return}
  setTimeout(()=>MAP&&MAP.invalidateSize(),0);mapFit(false)}
 function grSet(n,k,p){const G=S.prof.gr=Object.assign({},S.prof.gr||{});G[n]=Object.assign({},G[n]||{});if(p)G[n][k]=p;else delete G[n][k];S.prof.upd=Date.now();saveLocal();queue('profil')}
 
+/* ===== Meine Schläger: Schlägerweiten im Profil (prof.clubs = {Name: Meter}) ===== */
+const CLUBS=['Driver','Holz 3','Holz 5','Hybrid','Eisen 4','Eisen 5','Eisen 6','Eisen 7','Eisen 8','Eisen 9','PW','GW','SW','LW'];
+function clubFor(m){const c=Object.entries(S.prof.clubs||{}).filter(([k,v])=>v>0).sort((a,b)=>a[1]-b[1]);if(!c.length||m==null)return null;
+ const fit=c.find(([k,v])=>v>=m-3);return fit||c[c.length-1]}
+function clubsHtml(){const c=S.prof.clubs||{};return`<div class="box"><p class="fine" style="margin-top:0">Wie weit du mit jedem Schläger im Schnitt trägst (Carry in Metern). Leer lassen, was du nicht im Bag hast. Die GPS-Karte schlägt dir damit einen Schläger vor.</p>
+ <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px">${CLUBS.map((k,i)=>`<div><label class="f" for="cl${i}" style="margin-top:2px">${k}</label><input id="cl${i}" data-club="${k}" inputmode="numeric" autocomplete="off" placeholder="m" value="${c[k]??''}"></div>`).join('')}</div></div>`}
+
 /* ===== Bildschirm anlassen während der Runde ===== */
 let WL=null,WLB=false;
 async function wakeSync(){if(!('wakeLock' in navigator)||WLB)return;const want=LASTV==='loch'&&S.prof.wake!==false&&!document.hidden;
@@ -623,10 +630,11 @@ function vProf(){const p=S.prof;return top(`<button data-go="start">Zurück</but
  <label class="f" for="ph">Handicap-Index</label><input id="ph" data-pf="hi" inputmode="decimal" value="${esc(p.hi)}" placeholder="z. B. 18,4 oder +1,2">
  <label class="f" for="pt">Standard-Abschlag</label><select id="pt" data-pf="tee">${Object.entries(TEES).map(([k,t])=>`<option value="${k}"${p.tee===k?' selected':''}>${t.c} · ${t.name}</option>`).join('')}</select>
  <p class="fine">Wird bei jeder neuen Runde als Spieler 1 vorausgefüllt.</p></div>
+ <h2>Meine Schläger</h2>${clubsHtml()}
  <h2>Am Platz</h2><div class="box"><div class="row" style="flex-wrap:nowrap"><div class="sp"><b>Bildschirm anlassen</b><div class="fine">Solange die Loch-Ansicht offen ist, geht das Display nicht von selbst aus.</div></div><button class="chip" data-a="wake" aria-pressed="${S.prof.wake!==false}">${S.prof.wake!==false?'An':'Aus'}</button></div></div>
  <h2>Platzdaten</h2><div class="scroll"><table class="lb"><thead><tr><th>Abschlag</th><th>Farbe</th><th>Länge</th><th>CR</th><th>Slope</th></tr></thead><tbody>${Object.values(TEES).map(t=>`<tr><td style="text-align:left">${t.name}</td><td style="text-align:left">${t.c}</td><td>${t.len.reduce((a,b)=>a+b,0)} m</td><td>${String(t.cr).replace('.',',')}</td><td>${t.sl}</td></tr>`).join('')}</tbody></table></div>
  <h2>Daten</h2>${ACC.user?'':`<p><span class="pill" id="sync">${esc(SYNC)}</span></p>`}
- <button class="btn" data-a="copy">Alle Runden als Text kopieren</button> <span id="cpm" class="fine"></span>
+ <button class="btn" data-a="dlj">Alles als Datei sichern</button> <button class="btn" data-a="copy">Alle Runden als Text kopieren</button> <span id="cpm" class="fine"></span>
  <p class="fine">${VER}</p></main>`}
 
 /* ===== Range Games =====
@@ -785,6 +793,7 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g
  if(a==='gset'){UI.gset=UI.gset===v?null:v;return render()}
  if(a==='ghere'){if(!ME)return;if(ME.acc>20){UI.gerr='Das GPS ist gerade zu ungenau (±'+Math.round(ME.acc)+' m). Warte kurz oder tipp die Grünmitte auf der Karte an.';return render()}grSet(gpsHole(),'m',[+ME.lat.toFixed(7),+ME.lon.toFixed(7)]);return render()}
  if(a==='gclr')return ask('Eingemessene Grünpunkte für Loch '+gpsHole()+' löschen?',()=>{const n=gpsHole();for(const k of['f','m','b'])grSet(n,k,null);render()},'Löschen');
+ if(a==='dlj'){const t=JSON.stringify({app:'Birdie Book',ver:VER,profil:S.prof,runden:S.rounds,range:S.range},null,1),u=URL.createObjectURL(new Blob([t],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download='birdie-book-'+today()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);return}
  if(a==='copy'){const t=JSON.stringify({profil:S.prof,runden:S.rounds,range:S.range});(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$('#cpm').textContent='Kopiert.',()=>$('#cpm').textContent='Kopieren nicht möglich.');return}
  if(!r)return;const C=ctx(r),i=Math.min(r.at||0,C.N-1);
  if(a==='hole'){r.at=Math.max(0,Math.min(C.N-1,+v));saveLocal();if(!b.closest('.strip')){LASTV=null}return render()}
@@ -806,6 +815,7 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(d.ui){UI[d
  if(DRAFT&&(d.p!=null||d.f||d.ov)){if(d.p!=null)DRAFT.players[+d.p][d.k]=t.value;else if(d.f==='allow')DRAFT.allow=t.value===''?null:+t.value;else if(d.f)DRAFT[d.f]=t.value;else if(d.ov)DRAFT.ov[d.ov]=t.value;
   if(d.k==='team'||d.k==='tee'||d.f==='date')return;if(!d.ov&&d.f!=='allow'){const pv=$('#pv');if(pv)pv.innerHTML=preview(DRAFT)}return}
  if(d.rn){const r=R();if(!r)return;r.note=t.value;save(r);return}
+ if(d.club){const c=S.prof.clubs=Object.assign({},S.prof.clubs||{}),n=parseInt(String(t.value).replace(/\D/g,''));if(n>0&&n<400)c[d.club]=n;else delete c[d.club];S.prof.upd=Date.now();saveLocal();queue('profil');return}
  if(d.pf){S.prof[d.pf]=t.value;S.prof.upd=Date.now();saveLocal();queue('profil');return}
  if(d.sf){const r=R();if(!r)return;const i=r.at||0,st=((r.st[UI.se]=r.st[UI.se]||[])[i]=r.st[UI.se][i]||{});st[d.sf]=t.value===''?null:Math.max(0,parseInt(t.value)||0);save(r)}});
 document.addEventListener('change',e=>{const d=e.target.dataset;if(d.rs){let n=parseInt(String(e.target.value).replace(/\D/g,''));if(!(n>=5))n=5;if(n>400)n=400;return rSet(UI.sg,{[d.rs]:n})}if(DRAFT&&(d.ov||d.f==='allow'||d.k==='tee'||d.k==='team')){const pv=$('#pv');if(d.k==='team')return render();if(pv)pv.innerHTML=preview(DRAFT)}});

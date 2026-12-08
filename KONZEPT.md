@@ -28,7 +28,8 @@ Birdie Book ist dein Golf-Notizbuch am Handy: Scorekarte, Statistik, Training un
 | Live-Stand | Geheimer Link, Flightpartner sehen Stand und Scorekarte ohne Anmeldung |
 | Range Games | Wedge Challenge, Distanz-Leiter, Allround mit einstellbaren Abständen und Punkten nach Nähe |
 | GPS | Satellitenkarte, eigener Standort, Distanz zum Grün vorne/Mitte/hinten, Messpunkt antippen, Schlaglänge messen |
-| Komfort | Bildschirm bleibt während der Runde an, letzte Mitspieler mit einem Tipp, Installation auf dem Startbildschirm |
+| Meine Schläger | Schlägerweiten im Profil, die GPS-Karte schlägt den Schläger zur Grünmitte vor |
+| Komfort | Alles als Datei sichern, Bildschirm bleibt während der Runde an, letzte Mitspieler mit einem Tipp, Installation auf dem Startbildschirm |
 
 ## GPS: wie es funktioniert
 - Das Satellitenbild kommt von Esri World Imagery (kostenlos nutzbar mit Quellenangabe; für große öffentliche Apps verlangt Esri ein kostenloses Entwicklerkonto, für unsere kleine private Nutzung reicht die Quellenangabe).
@@ -58,7 +59,7 @@ Birdie Book ist dein Golf-Notizbuch am Handy: Scorekarte, Statistik, Training un
    - Gemeinsame Grünpunkte: einmal eingemessen, für alle Freunde nutzbar
 6. **Danach (Ideen)**
    - Schlag für Schlag per GPS: jeden Schlag mit Position speichern, daraus Schlägerweiten pro Schläger
-   - Schlägerweiten-Tabelle („Meine Schläger“) mit Durchschnitt und Streuung aus Range und Platz
+   - Schlägerweiten automatisch aus Range und Platz lernen (Durchschnitt und Streuung)
    - Strokes Gained light: wo verlierst du im Vergleich zu deinem Ziel-Handicap Schläge
    - Training aus der Statistik: „Du hast 4 Drei-Putts pro Runde, spiel diese Woche die Putt-Challenge“
    - Weitere Plätze über eine Platzauswahl (Scorekarte als Daten statt fest im Code)

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+ <defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f8a55"/><stop offset="1" stop-color="#0b4129"/></linearGradient>
+  <linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf5"/><stop offset="1" stop-color="#efe6c8"/></linearGradient>
+ </defs>
+ <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+ <!-- Buch -->
+ <path d="M256 300 C214 272 158 266 92 276 L92 410 C158 400 214 406 256 432 Z" fill="url(#pg)"/>
+ <path d="M256 300 C298 272 354 266 420 276 L420 410 C354 400 298 406 256 432 Z" fill="url(#pg)"/>
+ <path d="M256 300 L256 432" stroke="#0b4129" stroke-width="6" opacity=".35"/>
+ <g stroke="#0b4129" stroke-width="6" stroke-linecap="round" opacity=".18" fill="none">
+  <path d="M120 318 C160 312 200 316 232 330"/><path d="M120 348 C160 342 200 346 232 360"/><path d="M120 378 C160 372 200 376 232 390"/>
+  <path d="M392 318 C352 312 312 316 280 330"/><path d="M392 348 C352 342 312 346 280 360"/><path d="M392 378 C352 372 312 376 280 390"/>
+ </g>
+ <!-- Fahne -->
+ <path d="M256 300 L256 92" stroke="#fffdf5" stroke-width="10" stroke-linecap="round"/>
+ <path d="M261 94 L352 124 L261 156 Z" fill="#f2c230"/>
+ <!-- Birdie -->
+ <g transform="translate(112 132) scale(.78)"><path d="M0 70 C24 30 58 22 92 58 C114 22 148 8 178 20 C144 28 120 50 102 86 C96 96 86 96 80 86 C60 62 34 56 0 70 Z" fill="#fffdf5"/></g>
+ <!-- Ball -->
+ <circle cx="332" cy="254" r="22" fill="#ffffff"/>
+ <g fill="#0b4129" opacity=".16" transform="translate(2 -8)"><circle cx="322" cy="254" r="3.4"/><circle cx="335" cy="252" r="3.4"/><circle cx="342" cy="264" r="3.4"/><circle cx="328" cy="267" r="3.4"/><circle cx="316" cy="266" r="3.4"/><circle cx="336" cy="276" r="3.4"/></g>
+</svg>

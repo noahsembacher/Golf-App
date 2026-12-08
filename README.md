@@ -1,4 +1,6 @@
-# Golf-App · Scorekarte Gut Freiberg
+# Birdie Book · by noahsembacher
+
+Golf-App (PWA) mit Scorekarte für Gut Freiberg. Logo: `logo.svg` (Icons daraus als PNG).
 
 Private, inoffizielle Web-App (PWA) für Runden am Golfplatz Gut Freiberg.
 
@@ -8,6 +10,9 @@ Private, inoffizielle Web-App (PWA) für Runden am Golfplatz Gut Freiberg.
 - Statistik pro Loch (Putts, Abschlag, GIR, Strafschläge, Bunker, Up and Down) mit Auswertung und Verlauf
 - Anmeldung mit Google oder E-Mail (Firebase Auth), Runden und Profil online in Firestore, offline zuerst lokal und später synchronisiert; lokale Runden werden beim ersten Login übernommen
 - Range Games: Wedge Challenge, Distanz-Leiter und Allround. Abstände je Spiel per Bereich (von/bis, Schrittweite) oder zufällig, Bälle bzw. Versuche einstellbar (gespeichert im Profil unter `rg`). Pro Ball geflogene Distanz oder Abweichung eintragen, Punkte nach Abweichung in % des Abstands (2/5/8/12/15 % = 5/4/3/2/1). Jede Session als eigenes Dokument `users/<uid>/data/g…` mit `{game, date, cfg, sh, fin, score, max}` (vorbereitet für den Vergleich mit Freunden)
+- Verlauf mit inoffizieller Handicap-Schätzung (WHS Score Differentials) und Statistik pro Loch
+- GPS: Schlaglänge messen (Start am Ball, Distanz live, als Drive-Länge eintragen); Bildschirm bleibt während der Runde an (Profil)
+- Letzte Mitspieler mit einem Tipp hinzufügen, Notizen pro Runde, Ergebnis als Text teilen
 - Live-Stand per geheimem Link teilen (`?live=<code>`), Flightpartner sehen Stand und Scorekarte ohne Anmeldung
 
 ## Firebase

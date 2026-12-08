@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Scorekarte Gut Freiberg</title>
-<meta name="claude:search" content="Digitale Golf-Scorekarte für den 18-Loch-Platz Gut Freiberg mit Par, Handicap-Reihenfolge, Längen sowie Course Rating und Slope je Abschlag. Man trägt pro Loch Schläge und Statistik wie Putts, Fairway, Grün in Regulation, Strafschläge und Bunker ein und spielt Zählspiel, Stableford, Matchplay, Scramble, Vierball, Vierer, Greensome, Chapman oder Skins mit automatischer Vorgabe. Gelb-blaues Design wie eine gedruckte Clubscorekarte, mit Live-Stand, Rundenauswertung und Verlauf.">
-<meta name="theme-color" content="#2f6eb5">
+<title>Birdie Book</title>
+<meta name="claude:search" content="Birdie Book von noahsembacher: digitale Golf-Scorekarte für den 18-Loch-Platz Gut Freiberg mit Par, Handicap-Reihenfolge, Längen sowie Course Rating und Slope je Abschlag. Man trägt pro Loch Schläge und Statistik wie Putts, Fairway, Grün in Regulation, Strafschläge und Bunker ein und spielt Zählspiel, Stableford, Matchplay, Scramble, Vierball, Vierer, Greensome, Chapman oder Skins mit automatischer Vorgabe. Gelb-blaues Design wie eine gedruckte Clubscorekarte, mit Live-Stand, Rundenauswertung und Verlauf.">
+<meta name="theme-color" content="#2f6eb5"><link rel="icon" href="logo.svg" type="image/svg+xml"><meta name="apple-mobile-web-app-title" content="Birdie Book">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&display=swap">
@@ -24,8 +24,8 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 .wrap{max-width:720px;margin:0 auto;padding:0 14px}
 .top{background:var(--b);color:#fff;display:flex;align-items:center;gap:12px;padding:10px max(14px,calc(50vw - 346px))}
 .brand{display:flex;align-items:center;gap:10px;flex:1}
-.brand i{display:block;width:10px;height:36px;background:var(--y);box-shadow:10px 0 0 #fff}
-.brand div{margin-left:12px;line-height:1.05}.brand small{display:block;letter-spacing:.2em;font-size:13px;opacity:.85}.brand b{font-size:22px;font-weight:800}
+.brand img{display:block;width:40px;height:40px;border-radius:10px;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+.brand div{line-height:1.05}.brand small{display:block;letter-spacing:.14em;font-size:11px;opacity:.85;text-transform:uppercase}.brand b{font-size:22px;font-weight:800;letter-spacing:-.01em}
 .top button{background:rgba(255,255,255,.14);border:0;border-radius:10px;padding:8px 12px;min-height:44px;color:#fff}
 h1{font-size:32px;line-height:1.05;margin:18px 0 6px;text-wrap:balance}
 h2{font-size:20px;margin:24px 0 8px}
@@ -43,7 +43,7 @@ h2{font-size:20px;margin:24px 0 8px}
 .fmt b{display:block}.fmt span{font-size:13px;color:var(--mut)}
 .fmt[aria-pressed=true]{border:2px solid var(--b);background:light-dark(#eaf1fa,#1a2c44)}
 label.f{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
-input,select{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:6px 10px;width:100%}
+input,select,textarea{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:6px 10px;width:100%}
 .pl{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.4fr) auto;gap:6px;align-items:end;margin-bottom:8px}
 .pl.t{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.4fr) 64px auto}
 .x{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
@@ -107,6 +107,9 @@ table{border-collapse:collapse;width:100%}
 .modal .box{max-width:400px;width:100%}
 .mh{display:flex;gap:8px;flex-wrap:wrap}
 .mh span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:6px;font-size:13px;font-weight:700;background:light-dark(#eef2f6,#223042)}
+textarea{resize:vertical;line-height:1.4;padding:8px 10px}
+.nm .tp{font-size:14px;font-weight:700;color:var(--mut);margin-left:4px}
+.gpsv{font-size:40px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
 .mh .a{background:var(--b);color:#fff}.mh .z{background:var(--r);color:#fff}.mh .h{background:light-dark(#d5dbe3,#3a4a5e)}
 @media(max-width:420px){.pl,.pl.t{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pl .nmf{grid-column:1/-1}.hh .c .n{font-size:54px}}
 
@@ -137,7 +140,7 @@ const F={
  green:{n:'Greensome',d:'beide abschlagen, dann abwechselnd',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  chap:{n:'Chapman',d:'Ballwechsel nach dem Abschlag',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  skins:{n:'Skins',d:'Lochgewinn mit Übertrag',ball:'ind',modes:{skins:100},min:2,max:4}};
-const VER='Version 7.2 · Range Games';
+const VER='Version 8 · Birdie Book';
 const MODE={stroke:'Zählspiel',stable:'Stableford',match:'Matchplay',skins:'Skins'};
 
 /* ===== Hilfen ===== */
@@ -146,7 +149,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const dDE=s=>{const [y,m,d]=String(s||'').split('-');return d?`${+d}.${+m}.${y}`:''};
 const pHI=v=>{if(v==null||v==='')return null;v=String(v).trim().replace(',','.');const pl=v.startsWith('+');const x=parseFloat(v.replace('+',''));return isNaN(x)?null:(pl?-x:x)};
-const sgn=x=>x>0?'+'+x:x===0?'E':String(x);
+const sgn=x=>x>0?'+'+x:x===0?'±0':String(x);
 const pct=(a,b)=>b?Math.round(a/b*100)+' %':'–';
 const nr=x=>String(Math.round(x*10)/10).replace('.',',');
 
@@ -285,7 +288,8 @@ function render(){if(LIVECODE){const tmp=document.createElement('div');tmp.inner
  const same=v===LASTV;LASTV=v;const tmp=document.createElement('div');tmp.innerHTML=V(r)+(need?tabs(v):'');
  if(same)morph($('#app'),tmp);else{$('#app').replaceChildren(...tmp.childNodes);window.scrollTo(0,0)}
  if(v==='verlauf')drawChart();
- const st=$('.strip');if(st){const c=st.querySelector('[aria-current=true]');if(c&&(c.offsetLeft<st.scrollLeft||c.offsetLeft+c.offsetWidth>st.scrollLeft+st.clientWidth))st.scrollLeft=c.offsetLeft-st.clientWidth/2}}
+ const st=$('.strip');if(st){const c=st.querySelector('[aria-current=true]');if(c&&(c.offsetLeft<st.scrollLeft||c.offsetLeft+c.offsetWidth>st.scrollLeft+st.clientWidth))st.scrollLeft=c.offsetLeft-st.clientWidth/2}
+ if(!['loch','karte','stand','auswertung'].includes(v))gpsStop();wakeSync()}
 function morph(a,b){const an=a.childNodes,bn=[...b.childNodes];
  for(let i=0;i<bn.length;i++){const x=an[i],y=bn[i];
   if(!x){a.appendChild(y);continue}
@@ -293,13 +297,14 @@ function morph(a,b){const an=a.childNodes,bn=[...b.childNodes];
   if(x.nodeType!==1){if(x.nodeValue!==y.nodeValue)x.nodeValue=y.nodeValue;continue}
   for(const at of [...x.attributes])if(!y.hasAttribute(at.name))x.removeAttribute(at.name);
   for(const at of [...y.attributes])if(x.getAttribute(at.name)!==at.value)x.setAttribute(at.name,at.value);
+  if(x.tagName==='TEXTAREA'){if(x!==document.activeElement&&x.value!==y.value)x.value=y.value;continue}
   if(x.tagName==='INPUT'){if(x!==document.activeElement&&x.value!==y.value)x.value=y.value;continue}
   if(x.tagName==='SELECT'){morph(x,y);if(x!==document.activeElement)x.value=y.value;continue}
   if(x.tagName==='svg')continue;
   morph(x,y)}
  while(an.length>bn.length)a.removeChild(a.lastChild)}
 let LASTV=null;
-const top=(t='')=>`<header class="top"><div class="brand"><i></i><div><small>GOLFCLUB</small><b>Gut Freiberg</b></div></div>${t}</header>`;
+const top=(t='')=>`<header class="top"><div class="brand"><img src="logo.svg" alt=""><div><small>noahsembacher</small><b>Birdie Book</b></div></div>${t}</header>`;
 function tabs(v){return`<nav class="tabs">${[['loch','Loch'],['karte','Scorekarte'],['stand','Stand'],['auswertung','Auswertung']].map(([k,l])=>`<button data-go="${k}" aria-current="${v===k}">${l}</button>`).join('')}</nav>`}
 function rTitle(r){const f=F[r.fmt];return f.n+(Object.keys(f.modes).length>1?' · '+MODE[r.mode]:'')}
 function rLine(r){const h=r.holes.length===18?'18 Loch':r.holes[0]===1?'Loch 1–9':'Loch 10–18';return`${dDE(r.date)} · ${h} · ${r.players.map(p=>esc(p.name)).join(', ')}`}
@@ -307,7 +312,7 @@ function rLine(r){const h=r.holes.length===18?'18 Loch':r.holes[0]===1?'Loch 1�
 function vStart(){const rs=Object.values(S.rounds).sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id));const cur=S.rounds[S.cur];
  return top(`<button data-go="profil">${ACC.on&&!ACC.user?'Anmelden':'Profil'}</button>`)+`<main class="wrap">
  <h1>${S.prof.name?'Servus '+esc(S.prof.name)+'!':'Deine Scorekarte'}</h1>
- <p class="mut">Par 72 · 5922 m von Weiß · Herren Standard CR 71,2 / Slope 122</p>
+ <p class="mut">Golfplatz Gut Freiberg · Par 72 · 5922 m von Weiß · Herren Standard CR 71,2 / Slope 122</p>
  ${cur&&!cur.fin?`<div class="box"><div class="row"><div class="sp"><b>Laufende Runde</b><div class="mut">${esc(rTitle(cur))}<br>${rLine(cur)}</div></div><button class="btn y" data-go="loch">Weiterspielen</button></div></div>`:''}
  <button class="btn p big" data-a="new">Neue Runde starten</button>
  <h2>Deine Runden</h2>
@@ -338,7 +343,7 @@ function vNew(){const d=DRAFT||(DRAFT=newDraft()),f=F[d.fmt],ms=Object.keys(f.mo
   <div><label class="f" for="t${i}">Abschlag</label><select id="t${i}" data-p="${i}" data-k="tee">${Object.entries(TEES).map(([k,t])=>`<option value="${k}"${p.tee===k?' selected':''}>${t.c} · ${t.name}</option>`).join('')}</select></div>
   ${f.ts?`<div><label class="f" for="m${i}">Team</label><select id="m${i}" data-p="${i}" data-k="team">${['A','B'].map(t=>`<option${p.team===t?' selected':''}>${t}</option>`).join('')}</select></div>`:''}
   <button class="x" data-a="rmp" data-v="${i}" aria-label="Spieler entfernen"${d.players.length<2?' disabled':''}>✕</button></div>`).join('')}
- ${d.players.length<4?`<button class="btn" data-a="addp">+ Spieler</button>`:''}
+ ${d.players.length<f.max?`<button class="btn" data-a="addp">+ Spieler</button>${recentHtml(d)}`:''}
  <h2>Vorgabe</h2><div id="pv">${preview(d)}</div>
  <p class="fine">Spielvorgabe nach WHS: Handicap-Index × Slope ÷ 113 + (Course Rating − Par), gerundet, dann mal Spielvorgabe-Prozent. Bei 9 Loch: halber Index und halbes Course Rating. Werte kannst du pro Spieler bzw. Team überschreiben.</p>
  <p id="err" class="fine" style="color:var(--r)"></p>
@@ -359,11 +364,11 @@ function vHole(r){const C=ctx(r);let i=Math.min(r.at||0,C.N-1);const n=C.hs[i],h
   <button data-a="hole" data-v="${i+1}" aria-label="Nächstes Loch"${i<C.N-1?'':' disabled'}>›</button></div>
  <div class="lens">${tees.map(t=>`<span style="background:${TEES[t].bg};color:${TEES[t].fg}">${TEES[t].c} ${TEES[t].len[n-1]} m</span>`).join('')}</div>
  <div class="strip">${C.hs.map((x,j)=>`<button data-a="hole" data-v="${j}" class="${x<=9?'yy':'bb'}${ents.every(e=>(r.sc[e.k]||[])[j]!=null)?' f':''}" aria-current="${j===i}">${x}</button>`).join('')}</div>
- ${ents.map(e=>{const c=cell(r,C,e.k,i),g=(r.sc[e.k]||[])[i];return`<div class="ent"><div><div class="nm">${esc(e.name)} <span class="dots">${c.s>0?'•'.repeat(c.s):c.s<0?'+'+(-c.s):''}</span></div>
+ ${ents.map(e=>{const c=cell(r,C,e.k,i),g=(r.sc[e.k]||[])[i];const tt=tot(r,C,{ek:[e.k]});return`<div class="ent"><div><div class="nm">${esc(e.name)}${tt.thru?`<span class="tp">${r.mode==='stable'?tt.pts+' P':tt.g?sgn(tt.tp):''}</span>`:''} <span class="dots">${c.s>0?'•'.repeat(c.s):c.s<0?'+'+(-c.s):''}</span></div>
   <div class="info">${esc(e.sub)} · Vorgabe ${C.ph[e.k]}${c.done&&!c.x?` · netto ${c.net}${r.mode==='stable'||r.mode==='stroke'?` · ${c.pts} P`:''}`:''}${c.x?' · gestrichen':''}</div></div>
   <div class="stp">${xOK?`<button class="xb" data-a="sx" data-v="${e.k}" aria-label="Loch streichen" aria-pressed="${!!c.x}">${c.x?'Gestrichen':'Strich'}</button>`:''}<button data-a="sc" data-k="${e.k}" data-v="-1" aria-label="Ein Schlag weniger">−</button><output>${g==null?'–':g===0?'X':g}</output><button data-a="sc" data-k="${e.k}" data-v="1" aria-label="Ein Schlag mehr">+</button></div></div>`}).join('')}
  ${C.f.tp==='scr'?drvPick(r,C,i):''}
- ${statBox(r,C,i)}</section>
+ ${statBox(r,C,i)}${gpsBox(C,i)}</section>
  <div class="row"><button class="btn" data-a="hole" data-v="${i-1}"${i?'':' disabled'}>‹ Loch ${i?C.hs[i-1]:''}</button><span class="sp"></span>${i<C.N-1?`<button class="btn p" data-a="hole" data-v="${i+1}">Loch ${C.hs[i+1]} ›</button>`:`<button class="btn p" data-a="fin">Runde beenden</button>`}</div></main>`}
 function drvPick(r,C,i){const t=C.teams.find(t=>t.k===UI.se)||C.teams[0];const dv=(r.drv=r.drv||{})[t.k]||[];const cnt=t.members.map(m=>dv.filter(x=>x===m).length);
  return`<div class="st"><h3>Drive von (${esc(t.name)})</h3><div class="chips">${t.members.map((m,j)=>`<button class="chip" data-a="drv" data-k="${t.k}" data-v="${m}" aria-pressed="${dv[i]===m}">${esc(r.players[m].name)} · ${cnt[j]}×</button>`).join('')}</div>${C.f.tx&&C.N===18?`<p class="fine">Texas: jeder Spieler mindestens ${C.f.tx} Drives.</p>`:''}</div>`}
@@ -443,21 +448,25 @@ function vEval(r){const C=ctx(r);if(!C.ents.some(e=>e.k===UI.se))UI.se=C.ents[0]
  ${C.ents.length>1?`<div class="chips">${C.ents.map(e=>`<button class="chip" data-a="se" data-v="${e.k}" aria-pressed="${e.k===UI.se}">${esc(e.name)}</button>`).join('')}</div>`:''}
  ${evalHtml(o,C,r.mode!=='match'&&r.mode!=='skins')}
  ${fr&&fr[0].n&&fr[1].n?`<h2>Vorder- und Rückneun</h2><p>1–9: <b>${fr[0].g}</b> (${sgn(fr[0].g-fr[0].par)}) · 10–18: <b>${fr[1].g}</b> (${sgn(fr[1].g-fr[1].par)})</p>`:''}
+ <h2>Notizen</h2><textarea id="rn" data-rn="1" rows="3" placeholder="z. B. Wetter, Wind, was gut lief, woran du arbeiten willst" aria-label="Notizen zur Runde">${esc(r.note||'')}</textarea>
+ <div class="row" style="margin:14px 0"><button class="btn" data-a="shr">Ergebnis teilen</button><span id="shm" class="fine"></span></div>
  ${!r.fin?'<button class="btn p big" data-a="fin">Runde abschließen</button>':'<p class="pill">Runde abgeschlossen</p>'}</main>`}
 
 function histRows(){return Object.values(S.rounds).filter(r=>F[r.fmt].ball==='ind').sort((a,b)=>(a.date+a.id).localeCompare(b.date+b.id)).map(r=>{const C=ctx(r);return{r,o:evalE(r,C,'p0'),C}}).filter(x=>x.o.n>=9)}
 function vHist(){const rows=histRows(),all=rows.filter(x=>x.o.n===18);
  const avg=f=>all.length?nr(all.reduce((a,x)=>a+f(x.o),0)/all.length):'–';
- const sum=k=>rows.reduce((a,x)=>a+x.o[k],0);
+ const sum=k=>rows.reduce((a,x)=>a+x.o[k],0),hx=hcpHist();
  const mets=[['g','Brutto'],['p','Putts'],['fw','Fairways %'],['gir','GIR %']];
  return top(`<button data-go="start">Zurück</button>`)+`<main class="wrap"><h1>Verlauf</h1><p class="mut">Deine Runden als Spieler 1 in Einzel- und Vierball-Formen, ab 9 gespielten Löchern.</p>
- ${rows.length?`<div class="tiles"><div class="tile"><b>${avg(o=>o.g)}</b><span>Ø Brutto (18 Loch, ${all.length} Runden)</span></div><div class="tile"><b>${all.length?Math.min(...all.map(x=>x.o.g)):'–'}</b><span>Beste 18-Loch-Runde</span></div>
+ ${rows.length?`<div class="tiles"><div class="tile"><b>${avg(o=>o.g)}</b><span>Ø Brutto (18 Loch, ${all.length} Runden)</span></div><div class="tile"><b>${all.length?Math.min(...all.map(x=>x.o.g)):'–'}</b><span>Beste 18-Loch-Runde</span></div><div class="tile"><b>${hx.est!=null?nr(hx.est):'–'}</b><span>${hx.est!=null?'Handicap-Schätzung aus '+hx.n+' Runden':'Handicap-Schätzung ab 3 vollen Runden'}</span></div>
  <div class="tile"><b>${pct(sum('fw'),sum('fwN'))}</b><span>Fairways gesamt</span></div><div class="tile"><b>${pct(sum('gir'),sum('girN'))}</b><span>GIR gesamt</span></div>
  <div class="tile"><b>${sum('ph')?nr(sum('putts')/sum('ph')):'–'}</b><span>Ø Putts pro Loch</span></div><div class="tile"><b>${sum('three')}</b><span>3-Putts gesamt</span></div></div>
  <h2>Entwicklung</h2><div class="chips">${mets.map(([k,l])=>`<button class="chip" data-a="met" data-v="${k}" aria-pressed="${UI.met===k}">${l}</button>`).join('')}</div>
  <div class="fig box" style="padding:0"><svg id="ch" role="img" aria-label="Verlauf"></svg></div>
- <div class="scroll"><table class="lb"><thead><tr><th>Datum</th><th>Spielform</th><th>Loch</th><th>Brutto</th><th>Putts</th><th>FW</th><th>GIR</th></tr></thead><tbody>
- ${rows.slice().reverse().map(x=>`<tr><td>${dDE(x.r.date)}</td><td>${esc(F[x.r.fmt].n)}</td><td>${x.o.n}</td><td><b>${x.o.g}</b> <span class="mut">${sgn(x.o.g-x.o.par)}</span></td><td>${x.o.ph?x.o.putts:'–'}</td><td>${pct(x.o.fw,x.o.fwN)}</td><td>${pct(x.o.gir,x.o.girN)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">Sobald du Runden mit mindestens 9 Löchern gespielt hast, siehst du hier deine Entwicklung.</p>'}</main>`}
+ <div class="scroll"><table class="lb"><thead><tr><th>Datum</th><th>Spielform</th><th>Loch</th><th>Brutto</th><th>Putts</th><th>FW</th><th>GIR</th><th>Diff.</th></tr></thead><tbody>
+ ${rows.slice().reverse().map(x=>`<tr><td>${dDE(x.r.date)}</td><td>${esc(F[x.r.fmt].n)}</td><td>${x.o.n}</td><td><b>${x.o.g}</b> <span class="mut">${sgn(x.o.g-x.o.par)}</span></td><td>${x.o.ph?x.o.putts:'–'}</td><td>${pct(x.o.fw,x.o.fwN)}</td><td>${pct(x.o.gir,x.o.girN)}</td><td>${(d=>d?nr(d.d):'–')(diffOf(x.r))}</td></tr>`).join('')}</tbody></table></div>
+ <p class="fine">Diff. = Score Differential nach WHS: (113 ÷ Slope) × (bereinigtes Brutto − Course Rating), höchstens Netto-Doppelbogey pro Loch. Die Handicap-Schätzung nimmt davon die besten aus deinen letzten 20 vollen Runden. Inoffiziell, ohne Tagesbedingungen (PCC) und Deckelung.</p>
+ ${holeHtml()}`:'<p class="mut">Sobald du Runden mit mindestens 9 Löchern gespielt hast, siehst du hier deine Entwicklung.</p>'}</main>`}
 function drawChart(){const s=$('#ch');if(!s)return;const draw=()=>{const W=s.clientWidth,Hh=s.clientHeight;if(!W)return;
  const pts=histRows().map(x=>{const o=x.o;const v=UI.met==='g'?(o.n===18?o.g:null):UI.met==='p'?(o.ph===o.n&&o.n===18?o.putts:null):UI.met==='fw'?(o.fwN?o.fw/o.fwN*100:null):(o.girN?o.gir/o.girN*100:null);return{d:x.r.date,v}}).filter(p=>p.v!=null);
  if(pts.length<1){s.innerHTML=`<text x="${W/2}" y="${Hh/2}" text-anchor="middle" fill="currentColor" opacity=".6" font-size="14">Noch zu wenige Daten für diesen Wert</text>`;return}
@@ -468,7 +477,71 @@ function drawChart(){const s=$('#ch');if(!s)return;const draw=()=>{const W=s.cli
  +`<polyline fill="none" stroke="#2f6eb5" stroke-width="3" stroke-linejoin="round" points="${pts.map((p,i)=>X(i)+','+Y(p.v)).join(' ')}"/>`
  +pts.map((p,i)=>`<circle cx="${X(i)}" cy="${Y(p.v)}" r="5" fill="#f6e500" stroke="#2f6eb5" stroke-width="2"/>`).join('')
  +(W>520||pts.length<6?pts.map((p,i)=>`<text x="${X(i)}" y="${Hh-10}" text-anchor="middle" font-size="12" fill="currentColor" opacity=".6">${esc(dDE(p.d).slice(0,-5))}</text>`).join(''):'')};
- draw();if(window.ResizeObserver){const ro=new ResizeObserver(draw);ro.observe(s)}}
+ draw();if(window.ResizeObserver){if(CHRO)CHRO.disconnect();CHRO=new ResizeObserver(draw);CHRO.observe(s)}}
+let CHRO=null;
+/* ===== Handicap-Schätzung (WHS, inoffiziell) ===== */
+function diffOf(r){if(r.holes.length!==18||!F[r.fmt]||F[r.fmt].ball!=='ind')return null;const p=r.players[0],t=TEES[p.tee];if(!t||pHI(p.hi)==null)return null;
+ const C=ctx(r),ch=C.ch[0];let ags=0;
+ for(let i=0;i<18;i++){const par=H[C.hs[i]-1].par,g=(r.sc.p0||[])[i];if(g==null)return null;const mx=par+2+strk(ch,C.rank[i],18);ags+=g===0?mx:Math.min(g,mx)}
+ return{ags,d:Math.round(113/t.sl*(ags-t.cr)*10)/10}}
+const HT={3:[1,-2],4:[1,-1],5:[1,0],6:[2,-1],7:[2,0],8:[2,0]};
+function hcpHist(){const ds=Object.values(S.rounds).sort((a,b)=>(a.date+a.id).localeCompare(b.date+b.id)).map(diffOf).filter(Boolean).slice(-20).map(x=>x.d),n=ds.length;
+ if(n<3)return{n,est:null};let[k,adj]=HT[n]||[n<=11?3:n<=14?4:n<=16?5:n<=18?6:n===19?7:8,0];
+ const b=ds.slice().sort((a,b)=>a-b).slice(0,k);return{n,est:Math.max(-10,Math.min(54,Math.round((b.reduce((a,x)=>a+x,0)/k+adj)*10)/10))}}
+
+/* ===== Lochstatistik Gut Freiberg ===== */
+function holeStats(){const A=H.map(()=>({n:0,g:0,best:null,bird:0,par:0,p:0,pn:0}));
+ for(const r of Object.values(S.rounds)){if(!F[r.fmt]||F[r.fmt].ball!=='ind')continue;r.holes.forEach((n,i)=>{const g=(r.sc.p0||[])[i];if(!g)return;const a=A[n-1],par=H[n-1].par;a.n++;a.g+=g;a.best=a.best==null?g:Math.min(a.best,g);if(g<par)a.bird++;else if(g===par)a.par++;const st=((r.st||{}).p0||[])[i];if(st&&st.p!=null){a.p+=st.p;a.pn++}})}
+ return A}
+const pmv=v=>{v=Math.round(v*10)/10;return v>0?'+'+nr(v):v<0?'−'+nr(-v):'±0'};
+function holeHtml(){const A=holeStats(),pl=A.map((a,j)=>({n:j+1,a,v:a.n?a.g/a.n-H[j].par:null})).filter(x=>x.v!=null);if(!pl.length)return'';
+ const srt=pl.slice().sort((x,y)=>x.v-y.v),be=srt[0],wo=srt[srt.length-1];
+ return`<h2>Deine Löcher auf Gut Freiberg</h2>${pl.length>3?`<p>Am besten läuft <b>Loch ${be.n}</b> (Ø ${pmv(be.v)} zum Par), am schwersten ist <b>Loch ${wo.n}</b> (Ø ${pmv(wo.v)}).</p>`:''}
+ <div class="scroll"><table class="lb"><thead><tr><th>Loch</th><th style="text-align:right">Par</th><th>Gespielt</th><th>Ø Schläge</th><th>Ø zum Par</th><th>Bestes</th><th>Birdie+</th><th>Ø Putts</th></tr></thead><tbody>
+ ${A.map((a,j)=>a.n?`<tr><td><b>${j+1}</b></td><td style="text-align:right">${H[j].par}</td><td>${a.n}</td><td><b>${nr(a.g/a.n)}</b></td><td>${pmv(a.g/a.n-H[j].par)}</td><td>${a.best}</td><td>${a.bird}</td><td>${a.pn?nr(a.p/a.pn):'–'}</td></tr>`:'').join('')}</tbody></table></div>
+ <p class="fine">Alle Runden als Spieler 1 in Einzel- und Vierball-Formen, auch angefangene.</p>`}
+
+/* ===== Letzte Mitspieler ===== */
+function recentHtml(d){const m={};Object.values(S.rounds).sort((a,b)=>(a.date+a.id).localeCompare(b.date+b.id)).forEach(r=>r.players.slice(1).forEach(p=>{const n=String(p.name||'').trim();if(n)m[n.toLowerCase()]={name:n,hi:p.hi,tee:p.tee}}));
+ const have=new Set(d.players.map(p=>String(p.name||'').trim().toLowerCase()));have.add(String(S.prof.name||'').trim().toLowerCase());
+ UI.rec=Object.values(m).reverse().filter(p=>!have.has(p.name.toLowerCase())).slice(0,8);if(!UI.rec.length)return'';
+ return`<p class="fine" style="margin:12px 0 6px">Zuletzt dabei, antippen zum Hinzufügen</p><div class="chips">${UI.rec.map((p,j)=>`<button class="chip" data-a="addr" data-v="${j}">+ ${esc(p.name)}${p.hi!==''&&p.hi!=null?' · '+esc(p.hi):''}</button>`).join('')}</div>`}
+
+/* ===== Ergebnis teilen ===== */
+function shareRound(r){const C=ctx(r),h=r.holes.length===18?'18 Loch':r.holes[0]===1?'Loch 1–9':'Loch 10–18',L=[`Birdie Book · Gut Freiberg · ${dDE(r.date)}`,`${rTitle(r)} · ${h}`,''];
+ if(r.mode==='match'||r.mode==='skins')L.push(liveTxt(r,C));
+ else C.sides.forEach(sd=>{const t=tot(r,C,sd);if(!t.thru)return;L.push(r.mode==='stable'?`${sd.name}: ${t.pts} Punkte netto, ${t.gp} brutto${t.thru<C.N?' nach '+t.thru+' Loch':''}`:`${sd.name}: ${t.g||'–'} Schläge (${sgn(t.tp)}), netto ${t.net}${t.thru<C.N?' nach '+t.thru+' Loch':''}`)});
+ if(C.f.ball==='ind'){const o=evalE(r,C,'p0');if(o.n){L.push('');L.push(`${C.ents[0].name}: ${o.ph?o.putts+' Putts · ':''}GIR ${pct(o.gir,o.girN)} · Fairways ${pct(o.fw,o.fwN)}`)}}
+ if(r.note)L.push('',r.note);const text=L.join('\n'),m=t=>{const e=$('#shm');if(e)e.textContent=t};
+ if(navigator.share)navigator.share({title:'Birdie Book',text}).catch(()=>{});
+ else(navigator.clipboard?navigator.clipboard.writeText(text):Promise.reject()).then(()=>m('Ergebnis kopiert, du kannst es jetzt einfügen.'),()=>m('Teilen ist auf diesem Gerät nicht möglich.'))}
+
+/* ===== GPS: Schlaglänge messen (Vorarbeit für die GPS-Karte) ===== */
+const GPS={on:false,a:null,b:null,w:null,t0:0,err:''};
+function geoDist(a,b){const R=6371000,t=Math.PI/180,dl=(b.lat-a.lat)*t,dn=(b.lon-a.lon)*t,x=Math.sin(dl/2)**2+Math.cos(a.lat*t)*Math.cos(b.lat*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function gpsDist(){return GPS.a&&GPS.b?Math.round(geoDist(GPS.a,GPS.b)):null}
+function gpsTxt(){if(GPS.err)return GPS.err;if(!GPS.a)return'Suche GPS …';return gpsDist()+' m'}
+function gpsAcc(){if(GPS.err||!GPS.a)return'Bleib kurz am Ball stehen, bis der Startpunkt gesetzt ist.';const acc=Math.round(Math.max(GPS.a.acc,GPS.b.acc));
+ return(Date.now()-GPS.t0<8000&&gpsDist()<GPS.a.acc+5?'Startpunkt wird noch genauer … ':'')+'Genauigkeit etwa ±'+acc+' m'+(acc>15?' (schwaches Signal)':'')}
+function gpsShow(){const d=$('#gpsd'),a=$('#gpsa');if(d)d.textContent=gpsTxt();if(a)a.textContent=gpsAcc()}
+function gpsStart(){GPS.a=null;GPS.err='';GPS.t0=Date.now();GPS.on=true;
+ if(GPS.w==null)GPS.w=navigator.geolocation.watchPosition(p=>{const f={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy||99};GPS.err='';GPS.b=f;
+  if(!GPS.a||(Date.now()-GPS.t0<8000&&f.acc<GPS.a.acc&&geoDist(f,GPS.a)<GPS.a.acc+5))GPS.a=f;gpsShow()},
+  e=>{GPS.err=e.code===1?'Standort nicht erlaubt':'Kein GPS-Signal';gpsShow();if(e.code===1){const a=$('#gpsa');if(a)a.textContent='Erlaube den Standort für diese Seite in den Einstellungen deines Handys bzw. Browsers.'}},
+  {enableHighAccuracy:true,maximumAge:0,timeout:30000});
+ render()}
+function gpsStop(){if(GPS.w!=null){navigator.geolocation.clearWatch(GPS.w);GPS.w=null}GPS.on=false;GPS.a=GPS.b=null;GPS.err=''}
+function st0(r,i){const k=UI.se;return((r.st[k]=r.st[k]||[])[i]=r.st[k][i]||{})}
+function gpsBox(C,i){if(!('geolocation' in navigator))return'';
+ if(!GPS.on)return`<div class="st"><div class="row" style="flex-wrap:nowrap"><div class="sp"><h3 style="margin:0">Schlaglänge messen</h3><div class="fine">Am Ball auf „Start“ tippen, zum Ball gehen, Meter ablesen.</div></div><button class="btn" data-a="gps1">Start</button></div></div>`;
+ return`<div class="st"><h3>Schlaglänge</h3><div id="gpsd" class="gpsv" aria-live="polite">${esc(gpsTxt())}</div><div id="gpsa" class="fine">${esc(gpsAcc())}</div>
+ <div class="row" style="margin-top:10px">${H[C.hs[i]-1].par>3?`<button class="btn p" data-a="gpsdl">Als Drive-Länge eintragen</button>`:''}<button class="btn" data-a="gps1">Neu starten</button><button class="btn" data-a="gps0">Beenden</button></div><p id="gpsm" class="fine" style="margin:6px 0 0"></p></div>`}
+
+/* ===== Bildschirm anlassen während der Runde ===== */
+let WL=null,WLB=false;
+async function wakeSync(){if(!('wakeLock' in navigator)||WLB)return;const want=LASTV==='loch'&&S.prof.wake!==false&&!document.hidden;
+ WLB=true;try{if(want&&!WL){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}else if(!want&&WL){const w=WL;WL=null;await w.release()}}catch(e){WL=null}WLB=false}
+
 
 function accBox(){if(!ACC.on)return window.FB_CONFIG&&!window.claude?'<div class="box"><p class="mut">Anmeldung wird geladen …</p></div>':'';const u=ACC.user,dis=ACC.busy?' disabled':'';
  const msg=`<p id="aerr" class="fine" style="color:${UI.aok?'var(--ok)':'var(--r)'}" aria-live="polite">${esc(UI.amsg||'')}</p>`;
@@ -487,6 +560,7 @@ function vProf(){const p=S.prof;return top(`<button data-go="start">Zurück</but
  <label class="f" for="ph">Handicap-Index</label><input id="ph" data-pf="hi" inputmode="decimal" value="${esc(p.hi)}" placeholder="z. B. 18,4 oder +1,2">
  <label class="f" for="pt">Standard-Abschlag</label><select id="pt" data-pf="tee">${Object.entries(TEES).map(([k,t])=>`<option value="${k}"${p.tee===k?' selected':''}>${t.c} · ${t.name}</option>`).join('')}</select>
  <p class="fine">Wird bei jeder neuen Runde als Spieler 1 vorausgefüllt.</p></div>
+ <h2>Am Platz</h2><div class="box"><div class="row" style="flex-wrap:nowrap"><div class="sp"><b>Bildschirm anlassen</b><div class="fine">Solange die Loch-Ansicht offen ist, geht das Display nicht von selbst aus.</div></div><button class="chip" data-a="wake" aria-pressed="${S.prof.wake!==false}">${S.prof.wake!==false?'An':'Aus'}</button></div></div>
  <h2>Platzdaten</h2><div class="scroll"><table class="lb"><thead><tr><th>Abschlag</th><th>Farbe</th><th>Länge</th><th>CR</th><th>Slope</th></tr></thead><tbody>${Object.values(TEES).map(t=>`<tr><td style="text-align:left">${t.name}</td><td style="text-align:left">${t.c}</td><td>${t.len.reduce((a,b)=>a+b,0)} m</td><td>${String(t.cr).replace('.',',')}</td><td>${t.sl}</td></tr>`).join('')}</tbody></table></div>
  <h2>Daten</h2>${ACC.user?'':`<p><span class="pill" id="sync">${esc(SYNC)}</span></p>`}
  <button class="btn" data-a="copy">Alle Runden als Text kopieren</button> <span id="cpm" class="fine"></span>
@@ -639,11 +713,17 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g
  if(a==='pw'){if(!(UI.am||'').trim())return aMsg('Bitte oben deine E-Mail eintragen, dann nochmal tippen.');return acc(()=>FB.reset(UI.am.trim()),'Wir haben dir eine E-Mail zum Zurücksetzen geschickt.')}
  if(a==='out')return ask('Abmelden? Deine Runden bleiben in deinem Konto und sind nach der nächsten Anmeldung wieder da. Auf diesem Gerät werden sie entfernt.',()=>{if(UNSUB){UNSUB();UNSUB=null}COL=null;S=EMPTY();saveLocal();UI.amsg='';FB.logout().then(()=>{location.hash='#start';render()})},'Abmelden');
  if(a==='leave'){location.href=location.pathname;return}
- if(a==='lvsh'){const u=v;if(navigator.share)navigator.share({title:'Live-Stand Gut Freiberg',url:u}).catch(()=>{});else(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>$('#lvm').textContent='Link kopiert.',()=>$('#lvm').textContent='Bitte den Link oben markieren und kopieren.');return}
+ if(a==='lvsh'){const u=v;if(navigator.share)navigator.share({title:'Live-Stand · Birdie Book',url:u}).catch(()=>{});else(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>$('#lvm').textContent='Link kopiert.',()=>$('#lvm').textContent='Bitte den Link oben markieren und kopieren.');return}
+ if(a==='addr'){const p=(UI.rec||[])[+v];if(!p||!DRAFT)return;const f=F[DRAFT.fmt],n=DRAFT.players.length;if(n>=f.max)return;DRAFT.players.push({name:p.name,hi:p.hi??'',tee:p.tee||'hs',team:f.ts&&n>=f.ts?'B':'A'});DRAFT.ov={};return render()}
+ if(a==='wake'){S.prof.wake=S.prof.wake===false;S.prof.upd=Date.now();saveLocal();queue('profil');return render()}
+ if(a==='gps1')return gpsStart();
+ if(a==='gps0'){gpsStop();return render()}
  if(a==='copy'){const t=JSON.stringify({profil:S.prof,runden:S.rounds,range:S.range});(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$('#cpm').textContent='Kopiert.',()=>$('#cpm').textContent='Kopieren nicht möglich.');return}
  if(!r)return;const C=ctx(r),i=Math.min(r.at||0,C.N-1);
  if(a==='hole'){r.at=Math.max(0,Math.min(C.N-1,+v));saveLocal();if(!b.closest('.strip')){LASTV=null}return render()}
  if(a==='se'){UI.se=v;return render()}
+ if(a==='shr')return shareRound(r);
+ if(a==='gpsdl'){const d=gpsDist();if(d==null)return;st0(r,i).dl=d;save(r);render();const m=$('#gpsm');if(m)m.textContent=d+' m als Drive-Länge eingetragen.';return}
  if(a==='fin'){r.fin=true;save(r);location.hash='#auswertung';return}
  if(a==='lvon'){if(!ACC.user)return;const c=crypto.getRandomValues(new Uint8Array(12));r.live=[...c].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');save(r);put(r.id);return render()}
  if(a==='lvoff'){const c=r.live;r.live=null;save(r);if(FB&&c)FB.live.del(c).catch(()=>{});return render()}
@@ -658,12 +738,14 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(d.ui){UI[d.ui]=t.value;return}
  if(DRAFT&&(d.p!=null||d.f||d.ov)){if(d.p!=null)DRAFT.players[+d.p][d.k]=t.value;else if(d.f==='allow')DRAFT.allow=t.value===''?null:+t.value;else if(d.f)DRAFT[d.f]=t.value;else if(d.ov)DRAFT.ov[d.ov]=t.value;
   if(d.k==='team'||d.k==='tee'||d.f==='date')return;if(!d.ov&&d.f!=='allow'){const pv=$('#pv');if(pv)pv.innerHTML=preview(DRAFT)}return}
+ if(d.rn){const r=R();if(!r)return;r.note=t.value;save(r);return}
  if(d.pf){S.prof[d.pf]=t.value;S.prof.upd=Date.now();saveLocal();queue('profil');return}
  if(d.sf){const r=R();if(!r)return;const i=r.at||0,st=((r.st[UI.se]=r.st[UI.se]||[])[i]=r.st[UI.se][i]||{});st[d.sf]=t.value===''?null:Math.max(0,parseInt(t.value)||0);save(r)}});
 document.addEventListener('change',e=>{const d=e.target.dataset;if(d.rs){let n=parseInt(String(e.target.value).replace(/\D/g,''));if(!(n>=5))n=5;if(n>400)n=400;return rSet(UI.sg,{[d.rs]:n})}if(DRAFT&&(d.ov||d.f==='allow'||d.k==='tee'||d.k==='team')){const pv=$('#pv');if(d.k==='team')return render();if(pv)pv.innerHTML=preview(DRAFT)}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='wi'){e.preventDefault();const b=$('[data-a=wok]');if(b)b.click();return}if(e.key==='Enter'&&e.target.dataset.rs){e.target.blur();return}
  if((location.hash==='#loch')&&!/INPUT|SELECT/.test(e.target.tagName)){const r=R();if(!r)return;if(e.key==='ArrowRight'){r.at=Math.min(r.holes.length-1,(r.at||0)+1);render()}if(e.key==='ArrowLeft'){r.at=Math.max(0,(r.at||0)-1);render()}}});
 window.addEventListener('hashchange',render);
+document.addEventListener('visibilitychange',wakeSync);
 window.addEventListener('offline',()=>{if(COL&&FB)setSync(3)});window.addEventListener('online',()=>{if(COL&&FB)setSync(PEND?2:1)});
 render();connect();
 try{if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(g=>{g.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)g.update()})}).catch(()=>{})}}catch(e){}

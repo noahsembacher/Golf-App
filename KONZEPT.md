@@ -1,6 +1,6 @@
 # Birdie Book · Konzept
 
-*by noahsembacher · Stand: Version 9, 8. Dezember 2026*
+*by noahsembacher · Stand: Version 10, 8. Dezember 2026*
 
 ## Die Idee in einem Satz
 Birdie Book ist dein Golf-Notizbuch am Handy: Scorekarte, Statistik, Training und GPS für den Golfclub Gut Freiberg in einer App, kostenlos und ohne Werbung, mit einer Hand am Platz bedienbar.
@@ -29,7 +29,8 @@ Birdie Book ist dein Golf-Notizbuch am Handy: Scorekarte, Statistik, Training un
 | Range Games | Wedge Challenge, Distanz-Leiter, Allround mit einstellbaren Abständen und Punkten nach Nähe |
 | GPS | Satellitenkarte, eigener Standort, Distanz zum Grün vorne/Mitte/hinten, Messpunkt antippen, Schlaglänge messen |
 | Meine Schläger | Schlägerweiten im Profil, die GPS-Karte schlägt den Schläger zur Grünmitte vor |
-| Komfort | Alles als Datei sichern, Bildschirm bleibt während der Runde an, letzte Mitspieler mit einem Tipp, Installation auf dem Startbildschirm |
+| Startseite | Überblick mit Handicap-Schätzung, Ø Brutto und Runden, Schnellzugriff auf GPS, Range, Verlauf, Profil |
+| Komfort | Highlights nach der Runde, alles als Datei sichern, Bildschirm bleibt während der Runde an, letzte Mitspieler mit einem Tipp, Installation auf dem Startbildschirm |
 
 ## GPS: wie es funktioniert
 - Das Satellitenbild kommt von Esri World Imagery (kostenlos nutzbar mit Quellenangabe; für große öffentliche Apps verlangt Esri ein kostenloses Entwicklerkonto, für unsere kleine private Nutzung reicht die Quellenangabe).

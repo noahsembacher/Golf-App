@@ -115,6 +115,14 @@ textarea{resize:vertical;line-height:1.4;padding:8px 10px}
 .gd{padding:8px 4px}.gd span{display:block;font-size:13px;font-weight:600;color:var(--mut)}.gd b{display:flex;align-items:flex-end;justify-content:center;height:48px;font-size:34px;line-height:1;font-variant-numeric:tabular-nums}.gd.m b{font-size:44px}.gd small{display:block;font-size:12px;color:var(--mut)}
 .leaflet-container{font:inherit}
 @media(max-width:400px){.tabs button{font-size:13px}}
+.hero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:14px 0;padding:14px 8px;border-radius:18px;color:#fff;background:linear-gradient(160deg,#1f8a55,#0b4129);text-align:center}
+.hero b{display:block;font-size:30px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}.hero span{font-size:13px;opacity:.85}
+.box.cur{border-left:6px solid var(--y)}
+.qg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.qt{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:center;text-align:left;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--card);min-height:64px}
+.qt svg{grid-row:span 2;color:#1f8a55}.qt b{font-size:16px;line-height:1.2}.qt span{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc1{flex:none;width:54px;height:54px;border-radius:14px;display:grid;place-content:center;text-align:center;background:light-dark(#eaf1fa,#1a2c44);line-height:1}
+.sc1 b{font-size:20px}.sc1 span{font-size:11px;color:var(--mut);margin-top:2px}.sc1.run{box-shadow:inset 0 0 0 2px var(--y)}
 .mh .a{background:var(--b);color:#fff}.mh .z{background:var(--r);color:#fff}.mh .h{background:light-dark(#d5dbe3,#3a4a5e)}
 @media(max-width:420px){.pl,.pl.t{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pl .nmf{grid-column:1/-1}.hh .c .n{font-size:54px}}
 
@@ -145,7 +153,7 @@ const F={
  green:{n:'Greensome',d:'beide abschlagen, dann abwechselnd',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  chap:{n:'Chapman',d:'Ballwechsel nach dem Abschlag',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  skins:{n:'Skins',d:'Lochgewinn mit Übertrag',ball:'ind',modes:{skins:100},min:2,max:4}};
-const VER='Version 9.1 · GPS-Karte';
+const VER='Version 10 · Neue Startseite';
 const MODE={stroke:'Zählspiel',stable:'Stableford',match:'Matchplay',skins:'Skins'};
 
 /* ===== Hilfen ===== */
@@ -316,16 +324,28 @@ function tabs(v){return`<nav class="tabs">${[['loch','Loch'],['gps','GPS'],['kar
 function rTitle(r){const f=F[r.fmt];return f.n+(Object.keys(f.modes).length>1?' · '+MODE[r.mode]:'')}
 function rLine(r){const h=r.holes.length===18?'18 Loch':r.holes[0]===1?'Loch 1–9':'Loch 10–18';return`${dDE(r.date)} · ${h} · ${r.players.map(p=>esc(p.name)).join(', ')}`}
 
+const ICO={gps:'<path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/>',
+ range:'<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a6 6 0 1 1 0 12 6 6 0 0 1 0-12zm0 3.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/>',
+ hist:'<path d="M4 19h16v2H2V3h2v16zm3-3 4-5 3 3 5-7 1.6 1.2-6.4 9-3-3-2.6 3.4z"/>',
+ prof:'<path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-4.4 0-9 2.2-9 5v3h18v-3c0-2.8-4.6-5-9-5z"/>'};
+const ico=k=>`<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="currentColor">${ICO[k]}</svg>`;
+function rScore(r){const C=ctx(r),t=tot(r,C,C.sides[0]);if(!t.thru)return{v:'–',l:'noch leer'};if(r.mode==='stable')return{v:t.pts,l:'Punkte'};if(r.mode==='match'||r.mode==='skins')return{v:t.thru,l:'Loch'};return{v:t.g||'–',l:t.g?sgn(t.tp):'Schläge'}}
 function vStart(){const rs=Object.values(S.rounds).sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id));const cur=S.rounds[S.cur];
+ const hx=hcpHist(),full=histRows().filter(x=>x.o.n===18).slice(-5),avg=full.length?Math.round(full.reduce((a,x)=>a+x.o.g,0)/full.length):null;
+ const rgB=Object.keys(RG).map(k=>rgFin(k).map(s=>pc(rgState(s)))).flat(),gc=grCount();
+ const shown=UI.allr?rs:rs.slice(0,5);
+ let curTxt='';if(cur&&!cur.fin){const C=ctx(cur),t=tot(cur,C,C.sides[0]);curTxt=`${esc(rTitle(cur))} · Loch ${C.hs[Math.min(cur.at||0,C.N-1)]} von ${C.N===18?18:C.N+' (9 Loch)'}${t.thru?' · '+esc(liveTxt(cur,C)):''}`}
+ const tile=(go,k,t,sub)=>`<button class="qt" data-go="${go}">${ico(k)}<b>${t}</b><span>${sub}</span></button>`;
  return top(`<button data-go="profil">${ACC.on&&!ACC.user?'Anmelden':'Profil'}</button>`)+`<main class="wrap">
- <h1>${S.prof.name?'Servus '+esc(S.prof.name)+'!':'Deine Scorekarte'}</h1>
- <p class="mut">Golfplatz Gut Freiberg · Par 72 · 5922 m von Weiß · Herren Standard CR 71,2 / Slope 122</p>
- ${cur&&!cur.fin?`<div class="box"><div class="row"><div class="sp"><b>Laufende Runde</b><div class="mut">${esc(rTitle(cur))}<br>${rLine(cur)}</div></div><button class="btn y" data-go="loch">Weiterspielen</button></div></div>`:''}
+ <h1>${S.prof.name?'Servus '+esc(S.prof.name)+'!':'Servus!'}</h1>
+ <p class="mut" style="margin-top:0">Golfplatz Gut Freiberg · Par 72</p>
+ <div class="hero"><div><b>${hx.est!=null?nr(hx.est):S.prof.hi?esc(S.prof.hi):'–'}</b><span>${hx.est!=null?'HCP geschätzt':'Handicap'}</span></div><div><b>${avg??'–'}</b><span>Ø Brutto${full.length?' (letzte '+full.length+')':''}</span></div><div><b>${rs.length}</b><span>${rs.length===1?'Runde':'Runden'}</span></div></div>
+ ${curTxt?`<div class="box cur"><div class="row" style="flex-wrap:nowrap"><div class="sp"><b>Laufende Runde</b><div class="mut">${curTxt}</div></div><button class="btn y" data-go="loch">Weiter</button></div></div>`:''}
  <button class="btn p big" data-a="new">Neue Runde starten</button>
+ <div class="qg">${tile('gps','gps','GPS-Karte',gc?gc+' von 18 Grüns':'Grüns einmessen')}${tile('range','range','Range Games',rgB.length?'Bestwert '+Math.max(...rgB)+' %':'Training')}${tile('verlauf','hist','Verlauf',hx.n?hx.n+' volle Runden':'Statistik')}${tile('profil','prof','Profil',ACC.user?'angemeldet':'Konto, Schläger')}</div>
  <h2>Deine Runden</h2>
- ${rs.length?rs.map(r=>{const C=ctx(r),e=C.sides[0],t=tot(r,C,e);return`<div class="rl"><div class="d"><b>${esc(rTitle(r))}</b><span class="mut">${rLine(r)}</span><br><span class="fine">${t.thru} Loch gespielt${t.thru?' · '+esc(liveTxt(r,C)):''}</span></div><button class="btn" data-a="open" data-v="${esc(r.id)}">Öffnen</button><button class="x" aria-label="Runde löschen" data-a="del" data-v="${esc(r.id)}">✕</button></div>`}).join(''):'<p class="mut">Noch keine Runde gespeichert. Starte oben deine erste.</p>'}
- <p class="row" style="margin-top:18px"><button class="btn" data-go="verlauf">Verlauf und Statistik</button><button class="btn" data-go="range">Range Games</button><button class="btn" data-go="gps">GPS-Karte</button></p>
- <p class="fine"><span class="pill" id="sync">${esc(SYNC)}</span></p>
+ ${rs.length?shown.map(r=>{const sc=rScore(r);return`<div class="rl"><div class="sc1${r.fin?'':' run'}"><b>${sc.v}</b><span>${esc(String(sc.l))}</span></div><div class="d"><b>${esc(rTitle(r))}</b><span class="mut">${rLine(r)}</span>${r.fin?'':'<br><span class="fine">läuft noch</span>'}</div><button class="btn" data-a="open" data-v="${esc(r.id)}">Öffnen</button><button class="x" aria-label="Runde löschen" data-a="del" data-v="${esc(r.id)}">✕</button></div>`}).join('')+(rs.length>5?`<button class="btn" style="margin-top:10px" data-a="allr">${UI.allr?'Weniger anzeigen':'Alle '+rs.length+' Runden anzeigen'}</button>`:''):'<p class="mut">Noch keine Runde gespeichert. Starte oben deine erste.</p>'}
+ <p class="fine" style="margin-top:22px"><span class="pill" id="sync">${esc(SYNC)}</span></p>
  <p class="fine">Private, inoffizielle App. Platzdaten von der gedruckten Scorekarte übernommen.</p><p class="fine">${VER}</p></main>`}
 
 function newDraft(){const p=S.prof;return{fmt:'zaehl',mode:'stroke',holes:'18',date:today(),allow:null,ov:{},players:[{name:p.name||'Ich',hi:p.hi??'',tee:p.tee||'hs',team:'A'}]}}
@@ -376,7 +396,7 @@ function vHole(r){const C=ctx(r);let i=Math.min(r.at||0,C.N-1);const n=C.hs[i],h
   <div class="stp">${xOK?`<button class="xb" data-a="sx" data-v="${e.k}" aria-label="Loch streichen" aria-pressed="${!!c.x}">${c.x?'Gestrichen':'Strich'}</button>`:''}<button data-a="sc" data-k="${e.k}" data-v="-1" aria-label="Ein Schlag weniger">−</button><output>${g==null?'–':g===0?'X':g}</output><button data-a="sc" data-k="${e.k}" data-v="1" aria-label="Ein Schlag mehr">+</button></div></div>`}).join('')}
  ${C.f.tp==='scr'?drvPick(r,C,i):''}
  ${statBox(r,C,i)}${gpsBox(C,i)}</section>
- <div class="row"><button class="btn" data-a="hole" data-v="${i-1}"${i?'':' disabled'}>‹ Loch ${i?C.hs[i-1]:''}</button><span class="sp"></span>${i<C.N-1?`<button class="btn p" data-a="hole" data-v="${i+1}">Loch ${C.hs[i+1]} ›</button>`:`<button class="btn p" data-a="fin">Runde beenden</button>`}</div></main>`}
+ <div class="row"><button class="btn" data-a="hole" data-v="${i-1}"${i?'':' disabled style="visibility:hidden"'}>‹ Loch ${i?C.hs[i-1]:''}</button><span class="sp"></span>${i<C.N-1?`<button class="btn p" data-a="hole" data-v="${i+1}">Loch ${C.hs[i+1]} ›</button>`:`<button class="btn p" data-a="fin">Runde beenden</button>`}</div></main>`}
 function drvPick(r,C,i){const t=C.teams.find(t=>t.k===UI.se)||C.teams[0];const dv=(r.drv=r.drv||{})[t.k]||[];const cnt=t.members.map(m=>dv.filter(x=>x===m).length);
  return`<div class="st"><h3>Drive von (${esc(t.name)})</h3><div class="chips">${t.members.map((m,j)=>`<button class="chip" data-a="drv" data-k="${t.k}" data-v="${m}" aria-pressed="${dv[i]===m}">${esc(r.players[m].name)} · ${cnt[j]}×</button>`).join('')}</div>${C.f.tx&&C.N===18?`<p class="fine">Texas: jeder Spieler mindestens ${C.f.tx} Drives.</p>`:''}</div>`}
 function statBox(r,C,i){const k=UI.se,st=((r.st[k]=r.st[k]||[])[i])||{},c=cell(r,C,k,i),par=c.par;
@@ -435,13 +455,16 @@ function vLive(){const L=LIVE,r=L&&L.r;const head=top(`<button data-a="leave">Zu
  return head+`<main class="wrap"><h1>Live-Stand</h1><p class="mut">${esc(rTitle(r))} · ${rLine(r)}</p><div class="live">${esc(liveTxt(r,C))}</div>
  ${vStand(r,1)}<h2>Scorekarte</h2>${vCard(r,1)}<p class="fine">Aktualisiert sich von selbst · letzte Eingabe ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')} Uhr</p></main>`}
 
+function hiLite(o){const L=[],b=o.dist[0]+o.dist[1];if(o.dist[0])L.push(o.dist[0]+(o.dist[0]===1?' Eagle oder besser':' Eagles oder besser'));if(o.dist[1])L.push(o.dist[1]+(o.dist[1]===1?' Birdie':' Birdies'));
+ if(o.dist[2])L.push(o.dist[2]+(o.dist[2]===1?' Par':' Pars'));if(o.dl.length)L.push('längster Drive '+Math.max(...o.dl)+' m');if(o.ph>=9&&!o.three)L.push('kein 3-Putt');if(o.n>=9&&!(o.ob+o.ws+o.un))L.push('kein Strafschlag');if(o.one>=3)L.push(o.one+' 1-Putts');
+ return L.length?`<h2>Highlights</h2><div class="chips">${L.map(t=>`<span class="pill" style="font-size:15px;padding:6px 12px;color:var(--ink)">${esc(t)}</span>`).join('')}</div>`:''}
 function evalHtml(o,C,showPts){if(!o.n)return'<p class="mut">Für diese Auswahl ist noch kein Loch eingetragen.</p>';const dmax=Math.max(...o.dist,1),dl=o.dl.length?Math.round(o.dl.reduce((a,b)=>a+b,0)/o.dl.length):null;
  const lab=['Eagle oder besser','Birdie','Par','Bogey','Doppelbogey+'];
  return`<div class="tiles"><div class="tile"><b>${o.g}</b><span>Brutto (${sgn(o.g-o.par)}) nach ${o.n} Loch</span></div><div class="tile"><b>${o.net}</b><span>Netto (${sgn(o.net-o.par)})</span></div>${showPts?`<div class="tile"><b>${o.pts}</b><span>Stableford netto · ${o.gp} brutto</span></div>`:''}
  <div class="tile"><b>${o.ph?o.putts:'–'}</b><span>Putts${o.ph?' · Ø '+nr(o.putts/o.ph)+' pro Loch':''}</span></div>
  <div class="tile"><b>${pct(o.gir,o.girN)}</b><span>Grün in Regulation (${o.gir} von ${o.girN})</span></div>
  <div class="tile"><b>${pct(o.fw,o.fwN)}</b><span>Fairways getroffen (${o.fw} von ${o.fwN})</span></div></div>
- <h2>Ergebnisse</h2>${o.dist.map((v,j)=>`<div class="bar"><span>${lab[j]}</span><div><i style="width:${v/dmax*100}%"></i></div><b style="text-align:right">${v}</b></div>`).join('')}
+ ${hiLite(o)}<h2>Ergebnisse</h2>${o.dist.map((v,j)=>`<div class="bar"><span>${lab[j]}</span><div><i style="width:${v/dmax*100}%"></i></div><b style="text-align:right">${v}</b></div>`).join('')}
  <p>${[3,4,5].map(p=>`Par ${p}: Ø <b>${o.pt[p][1]?nr(o.pt[p][0]/o.pt[p][1]):'–'}</b>`).join(' · ')}</p>
  <h2>Abschlag</h2>${o.fwN?`<div class="split"><span style="flex:${o.l||0.001};background:#7a8796">${o.l?'Links '+pct(o.l,o.fwN):''}</span><span style="flex:${o.fw||0.001};background:var(--ok)">${o.fw?'Fairway '+pct(o.fw,o.fwN):''}</span><span style="flex:${o.r||0.001};background:#7a8796">${o.r?'Rechts '+pct(o.r,o.fwN):''}</span></div>`:'<p class="mut">Noch keine Abschläge auf Par 4 und 5 erfasst.</p>'}
  <p>${dl?`Ø Drive-Länge: <b>${dl} m</b> (${o.dl.length} gemessen)`:''}</p>
@@ -794,6 +817,7 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g
  if(a==='ghere'){if(!ME)return;if(ME.acc>20){UI.gerr='Das GPS ist gerade zu ungenau (±'+Math.round(ME.acc)+' m). Warte kurz oder tipp die Grünmitte auf der Karte an.';return render()}grSet(gpsHole(),'m',[+ME.lat.toFixed(7),+ME.lon.toFixed(7)]);return render()}
  if(a==='gclr')return ask('Eingemessene Grünpunkte für Loch '+gpsHole()+' löschen?',()=>{const n=gpsHole();for(const k of['f','m','b'])grSet(n,k,null);render()},'Löschen');
  if(a==='dlj'){const t=JSON.stringify({app:'Birdie Book',ver:VER,profil:S.prof,runden:S.rounds,range:S.range},null,1),u=URL.createObjectURL(new Blob([t],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download='birdie-book-'+today()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);return}
+ if(a==='allr'){UI.allr=!UI.allr;return render()}
  if(a==='copy'){const t=JSON.stringify({profil:S.prof,runden:S.rounds,range:S.range});(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$('#cpm').textContent='Kopiert.',()=>$('#cpm').textContent='Kopieren nicht möglich.');return}
  if(!r)return;const C=ctx(r),i=Math.min(r.at||0,C.N-1);
  if(a==='hole'){r.at=Math.max(0,Math.min(C.N-1,+v));saveLocal();if(!b.closest('.strip')){LASTV=null}return render()}

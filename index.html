@@ -18,7 +18,8 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;padding-bottom:84px}
 button,input,select{font:inherit;color:inherit}
-button{cursor:pointer}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+*{-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:3px solid var(--b);outline-offset:2px}
 .wrap{max-width:720px;margin:0 auto;padding:0 14px}
 .top{background:var(--b);color:#fff;display:flex;align-items:center;gap:12px;padding:10px max(14px,calc(50vw - 346px))}
@@ -108,7 +109,7 @@ table{border-collapse:collapse;width:100%}
 .mh span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:6px;font-size:13px;font-weight:700;background:light-dark(#eef2f6,#223042)}
 .mh .a{background:var(--b);color:#fff}.mh .z{background:var(--r);color:#fff}.mh .h{background:light-dark(#d5dbe3,#3a4a5e)}
 @media(max-width:420px){.pl,.pl.t{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.pl .nmf{grid-column:1/-1}.hh .c .n{font-size:54px}}
-@media(prefers-reduced-motion:no-preference){.hole{animation:in .18s ease-out}@keyframes in{from{opacity:.4;transform:translateY(6px)}}}
+
 </style></head><body>
 <div id="app"><div class="wrap"><p>Scorekarte wird geladen …</p></div></div>
 <div id="modal"></div>
@@ -237,7 +238,11 @@ function render(){const v=(location.hash||'#start').slice(1);const r=S.rounds[S.
  const need=['loch','karte','stand','auswertung'].includes(v);
  if(need&&!r){location.hash='#start';return}
  const V={start:vStart,neu:vNew,loch:vHole,karte:vCard,stand:vStand,auswertung:vEval,verlauf:vHist,profil:vProf}[v]||vStart;
- $('#app').innerHTML=V(r)+(need?tabs(v):'');if(v==='verlauf')drawChart();window.scrollTo(0,0)}
+ const y=window.scrollY,sx=($('.strip')||{}).scrollLeft||0,same=v===LASTV;LASTV=v;
+ $('#app').innerHTML=V(r)+(need?tabs(v):'');if(v==='verlauf')drawChart();
+ const st=$('.strip');if(st){st.scrollLeft=sx;const c=st.querySelector('[aria-current=true]');if(c&&(c.offsetLeft<st.scrollLeft||c.offsetLeft+c.offsetWidth>st.scrollLeft+st.clientWidth))st.scrollLeft=c.offsetLeft-st.clientWidth/2}
+ window.scrollTo(0,same?y:0)}
+let LASTV=null;
 const top=(t='')=>`<header class="top"><div class="brand"><i></i><div><small>GOLFCLUB</small><b>Gut Freiberg</b></div></div>${t}</header>`;
 function tabs(v){return`<nav class="tabs">${[['loch','Loch'],['karte','Scorekarte'],['stand','Stand'],['auswertung','Auswertung']].map(([k,l])=>`<button data-go="${k}" aria-current="${v===k}">${l}</button>`).join('')}</nav>`}
 function rTitle(r){const f=F[r.fmt];return f.n+(Object.keys(f.modes).length>1?' · '+MODE[r.mode]:'')}
@@ -427,7 +432,7 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g
  if(a==='met'){UI.met=v;return render()}
  if(a==='copy'){const t=JSON.stringify({profil:S.prof,runden:S.rounds});(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$('#cpm').textContent='Kopiert.',()=>$('#cpm').textContent='Kopieren nicht möglich.');return}
  if(!r)return;const C=ctx(r),i=Math.min(r.at||0,C.N-1);
- if(a==='hole'){r.at=Math.max(0,Math.min(C.N-1,+v));saveLocal();return render()}
+ if(a==='hole'){r.at=Math.max(0,Math.min(C.N-1,+v));saveLocal();if(!b.closest('.strip'))LASTV=null;return render()}
  if(a==='se'){UI.se=v;return render()}
  if(a==='fin'){r.fin=true;save(r);location.hash='#auswertung';return}
  if(a==='sc'){const k=b.dataset.k,arr=r.sc[k]=r.sc[k]||[],g=arr[i],par=H[C.hs[i]-1].par,d=+v;

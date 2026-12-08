@@ -6,7 +6,13 @@ Private, inoffizielle Web-App (PWA) für Runden am Golfplatz Gut Freiberg.
 - Spielformen: Zählspiel, Stableford, Matchplay, Vierball/Best Ball, Scramble (2er, 4er, Texas), Vierer, Greensome, Chapman, Skins
 - Spielvorgabe nach WHS, Vorgabeschläge pro Loch automatisch
 - Statistik pro Loch (Putts, Abschlag, GIR, Strafschläge, Bunker, Up and Down) mit Auswertung und Verlauf
-- Speichert lokal im Browser (localStorage); Anmeldung und Sync mit Firebase folgen
+- Anmeldung mit Google oder E-Mail (Firebase Auth), Runden und Profil online in Firestore, offline zuerst lokal und später synchronisiert; lokale Runden werden beim ersten Login übernommen
+- Live-Stand per geheimem Link teilen (`?live=<code>`), Flightpartner sehen Stand und Scorekarte ohne Anmeldung
+
+## Firebase
+- Zugangsdaten in `firebase-config.js` (nicht geheim), Sicherheitsregeln in `firestore.rules` (in der Firebase-Konsole unter Firestore → Regeln einfügen)
+- `fb.js` ist das gebündelte Firebase-SDK, Quelle `tools/fb-src.js`. Neu bauen: `npm i firebase esbuild && npx esbuild tools/fb-src.js --bundle --minify --format=iife --outfile=fb.js`
+- Daten: `users/<uid>/data/<id>` mit `{j: JSON, upd}`; gelöschte Runden als Grabstein `{del:1}`; Live-Stand unter `live/<code>`
 
 ## Starten
 Reine statische Seite, kein Build nötig. Lokal: `npx serve .` oder `python3 -m http.server`.

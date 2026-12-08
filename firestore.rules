@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Eigene Runden und Profil: nur die angemeldete Person selbst darf lesen und schreiben.
+    match /users/{uid}/data/{docId} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['j', 'upd'])
+        && request.resource.data.j is string && request.resource.data.j.size() < 300000
+        && request.resource.data.upd is number;
+    }
+    // Live-Stand: wer den geheimen Link kennt, darf ihn ansehen (keine Liste aller Runden).
+    // Schreiben und Löschen nur durch die Person, die ihn erstellt hat.
+    match /live/{code} {
+      allow get: if code.size() >= 10;
+      allow list: if false;
+      allow create: if request.auth != null && request.resource.data.owner == request.auth.uid
+        && request.resource.data.keys().hasOnly(['owner', 'j', 'upd'])
+        && request.resource.data.j is string && request.resource.data.j.size() < 300000;
+      allow update: if request.auth != null && resource.data.owner == request.auth.uid
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.keys().hasOnly(['owner', 'j', 'upd'])
+        && request.resource.data.j is string && request.resource.data.j.size() < 300000;
+      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+    }
+    // Alles andere ist gesperrt.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

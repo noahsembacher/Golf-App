@@ -137,7 +137,7 @@ const F={
  green:{n:'Greensome',d:'beide abschlagen, dann abwechselnd',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  chap:{n:'Chapman',d:'Ballwechsel nach dem Abschlag',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  skins:{n:'Skins',d:'Lochgewinn mit Übertrag',ball:'ind',modes:{skins:100},min:2,max:4}};
-const VER='Version 6.1 · Anmeldung aktiv';
+const VER='Version 7 · Range Games';
 const MODE={stroke:'Zählspiel',stable:'Stableford',match:'Matchplay',skins:'Skins'};
 
 /* ===== Hilfen ===== */
@@ -151,14 +151,15 @@ const pct=(a,b)=>b?Math.round(a/b*100)+' %':'–';
 const nr=x=>String(Math.round(x*10)/10).replace('.',',');
 
 /* ===== Zustand + Speichern ===== */
-const EMPTY=()=>({rounds:{},prof:{name:'',hi:'',tee:'hs',upd:0},cur:null,gone:{},owner:null});
+const EMPTY=()=>({rounds:{},range:{},prof:{name:'',hi:'',tee:'hs',upd:0},cur:null,rcur:null,gone:{},owner:null});
 let S=EMPTY(),UI={se:null,met:'g'},DRAFT=null,COL=null,FB=null,ACC={on:false,user:null,busy:false},LIVE=null,UNSUB=null,SYNC='Nur auf diesem Gerät gespeichert';
 const LIVECODE=new URLSearchParams(location.search).get('live');
 try{const j=JSON.parse(localStorage.getItem('gf-score-v1')||'null');if(j){S=Object.assign(S,j);if(Array.isArray(S.del)){S.del.forEach(id=>S.gone[id]=S.gone[id]||1);delete S.del}}}catch(e){}
+S.range=S.range||{};for(const id in S.rounds)if(id[0]==='g'){S.range[id]=S.rounds[id];delete S.rounds[id]}
 function saveLocal(){try{localStorage.setItem('gf-score-v1',JSON.stringify(S))}catch(e){}}
 /* Online speichern: jedes Dokument {j: JSON-Text, upd: Zeitstempel}. Gelöschte Runden bleiben als Grabstein {del:1}, damit andere Geräte sie nicht wieder hochladen. */
 const busy={},dirty={},tmr={};let PEND=0;
-function body(id){if(id==='profil')return Object.assign({id},S.prof);if(S.rounds[id])return S.rounds[id];return{id,del:1,upd:S.gone[id]||Date.now()}}
+function body(id){if(id==='profil')return Object.assign({id},S.prof);if(S.rounds[id])return S.rounds[id];if(S.range[id])return S.range[id];return{id,del:1,upd:S.gone[id]||Date.now()}}
 function liveDoc(r){return{owner:ACC.user.uid,upd:r.upd||Date.now(),j:JSON.stringify(r)}}
 function put(id){if(!COL)return;const o=body(id),data={j:JSON.stringify(o),upd:o.upd||0};
  if(FB){PEND++;setSync(2);const done=ok=>{PEND--;if(!ok)setSync(0);else if(!PEND)setSync(1)};
@@ -173,11 +174,12 @@ function setSync(k){if(k===2&&!navigator.onLine)k=3;SYNC=typeof k==='string'?k:S
 function merge(docs,full){let ch=false;const seen=new Set();
  for(const d of docs){let o;try{o=JSON.parse(d.data().j)}catch(e){continue}const id=d.id||o.id;if(!id)continue;seen.add(id);
   if(id==='profil'){if((o.upd||0)>(S.prof.upd||0)){delete o.id;S.prof=o;ch=true}else if((S.prof.upd||0)>(o.upd||0))queue('profil');continue}
-  const l=S.rounds[id],gone=S.gone[id];
-  if(o.del){if(l&&(l.upd||0)<=(o.upd||0)){delete S.rounds[id];if(S.cur===id)S.cur=null;ch=true}else if(l)queue(id);if(!gone)S.gone[id]=o.upd||1;continue}
+  const B=id[0]==='g'?S.range:S.rounds,l=B[id],gone=S.gone[id];
+  if(!o.del&&(B===S.range?!RG[o.game]:!F[o.fmt]))continue;
+  if(o.del){if(l&&(l.upd||0)<=(o.upd||0)){delete B[id];if(S.cur===id)S.cur=null;if(S.rcur===id)S.rcur=null;ch=true}else if(l)queue(id);if(!gone)S.gone[id]=o.upd||1;continue}
   if(gone&&!l){if(gone>=(o.upd||0)){queue(id);continue}delete S.gone[id]}
-  if(!l||(o.upd||0)>(l.upd||0)){S.rounds[id]=o;ch=true}else if((l.upd||0)>(o.upd||0))queue(id)}
- if(full){for(const id in S.rounds)if(!seen.has(id))queue(id);for(const id in S.gone)if(!seen.has(id))queue(id);if(S.prof.upd&&!seen.has('profil'))queue('profil')}
+  if(!l||(o.upd||0)>(l.upd||0)){B[id]=o;ch=true}else if((l.upd||0)>(o.upd||0))queue(id)}
+ if(full){for(const id in S.rounds)if(!seen.has(id))queue(id);for(const id in S.range)if(!seen.has(id))queue(id);for(const id in S.gone)if(!seen.has(id))queue(id);if(S.prof.upd&&!seen.has('profil'))queue('profil')}
  saveLocal();return ch}
 async function connect(){try{
  if(LIVECODE||!(window.claude&&window.claude.use))return connectFB();
@@ -277,7 +279,8 @@ function render(){if(LIVECODE){const tmp=document.createElement('div');tmp.inner
  const v=(location.hash||'#start').slice(1);const r=S.rounds[S.cur];
  const need=['loch','karte','stand','auswertung'].includes(v);
  if(need&&!r){location.hash='#start';return}
- const V={start:vStart,neu:vNew,loch:vHole,karte:vCard,stand:vStand,auswertung:vEval,verlauf:vHist,profil:vProf}[v]||vStart;
+ if(v==='rspiel'&&!(S.range[S.rcur]&&RG[S.range[S.rcur].game])){location.hash='#range';return}
+ const V={start:vStart,neu:vNew,loch:vHole,karte:vCard,stand:vStand,auswertung:vEval,verlauf:vHist,profil:vProf,range:vRange,rspiel:vRPlay}[v]||vStart;
  const same=v===LASTV;LASTV=v;const tmp=document.createElement('div');tmp.innerHTML=V(r)+(need?tabs(v):'');
  if(same)morph($('#app'),tmp);else{$('#app').replaceChildren(...tmp.childNodes);window.scrollTo(0,0)}
  if(v==='verlauf')drawChart();
@@ -308,7 +311,7 @@ function vStart(){const rs=Object.values(S.rounds).sort((a,b)=>(b.date+b.id).loc
  <button class="btn p big" data-a="new">Neue Runde starten</button>
  <h2>Deine Runden</h2>
  ${rs.length?rs.map(r=>{const C=ctx(r),e=C.sides[0],t=tot(r,C,e);return`<div class="rl"><div class="d"><b>${esc(rTitle(r))}</b><span class="mut">${rLine(r)}</span><br><span class="fine">${t.thru} Loch gespielt${t.thru?' · '+esc(liveTxt(r,C)):''}</span></div><button class="btn" data-a="open" data-v="${esc(r.id)}">Öffnen</button><button class="x" aria-label="Runde löschen" data-a="del" data-v="${esc(r.id)}">✕</button></div>`}).join(''):'<p class="mut">Noch keine Runde gespeichert. Starte oben deine erste.</p>'}
- <p style="margin-top:18px"><button class="btn" data-go="verlauf">Verlauf und Statistik</button></p>
+ <p class="row" style="margin-top:18px"><button class="btn" data-go="verlauf">Verlauf und Statistik</button><button class="btn" data-go="range">Range Games</button></p>
  <p class="fine"><span class="pill" id="sync">${esc(SYNC)}</span></p>
  <p class="fine">Private, inoffizielle App. Platzdaten von der gedruckten Scorekarte übernommen.</p><p class="fine">${VER}</p></main>`}
 
@@ -469,7 +472,7 @@ function drawChart(){const s=$('#ch');if(!s)return;const draw=()=>{const W=s.cli
 function accBox(){if(!ACC.on)return window.FB_CONFIG&&!window.claude?'<div class="box"><p class="mut">Anmeldung wird geladen …</p></div>':'';const u=ACC.user,dis=ACC.busy?' disabled':'';
  const msg=`<p id="aerr" class="fine" style="color:${UI.aok?'var(--ok)':'var(--r)'}" aria-live="polite">${esc(UI.amsg||'')}</p>`;
  if(u)return`<div class="box"><div class="row"><div class="sp"><b>Angemeldet</b><div class="mut">${esc(u.displayName?u.displayName+' · ':'')}${esc(u.email||'')}</div></div><button class="btn" data-a="out">Abmelden</button></div>
-  <p><span class="pill" id="sync">${esc(SYNC)}</span></p><p class="fine">Deine Runden, Statistiken und dein Profil werden in deinem Konto gespeichert. Ohne Netz wird am Handy gespeichert und später synchronisiert.</p>${msg}</div>`;
+  <p><span class="pill" id="sync">${esc(SYNC)}</span></p><p class="fine">Deine Runden, Statistiken, Range-Game-Ergebnisse und dein Profil werden in deinem Konto gespeichert. Ohne Netz wird am Handy gespeichert und später synchronisiert.</p>${msg}</div>`;
  return`<div class="box"><b>Anmelden</b><p class="mut">Damit deine Runden online gespeichert werden und auf jedem Gerät da sind. Was du schon auf diesem Gerät gespielt hast, wird übernommen.</p>
   <button class="btn big" data-a="ggl"${dis}><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>Mit Google anmelden</button>
   <p class="fine" style="text-align:center;margin:12px 0 0">oder mit E-Mail</p>
@@ -487,6 +490,57 @@ function vProf(){const p=S.prof;return top(`<button data-go="start">Zurück</but
  <h2>Daten</h2>${ACC.user?'':`<p><span class="pill" id="sync">${esc(SYNC)}</span></p>`}
  <button class="btn" data-a="copy">Alle Runden als Text kopieren</button> <span id="cpm" class="fine"></span>
  <p class="fine">${VER}</p></main>`}
+
+/* ===== Range Games =====
+   Jede Session ist ein eigenes Dokument users/<uid>/data/g… mit {id,game,date,sh:[...],fin,score,max,name,upd,v:1}.
+   sh = Ergebnis pro Ball (Punkte; bei der Leiter 1 = Treffer, 0 = daneben). score/max stehen mit drin, damit die
+   spätere Freunde-Funktion nur Zusammenfassungen lesen muss. Regeln sind eine erste Version (Annahmen). */
+const RG={
+ wedge:{n:'Wedge Challenge',d:'18 Bälle auf 6 Distanzen, Punkte nach Nähe zur Fahne',
+  rules:'Je 3 Bälle auf 30, 40, 50, 60, 70 und 80 m. Unter 1 m von der Fahne 3 Punkte, 1 bis 3 m 2 Punkte, 3 bis 5 m 1 Punkt, weiter weg 0. Höchstens 54 Punkte.',
+  st:[30,40,50,60,70,80].map(m=>({lab:m+' m',n:3})),
+  opts:()=>[['Unter 1 m',3],['1 bis 3 m',2],['3 bis 5 m',1],['Weiter als 5 m',0]]},
+ leiter:{n:'Distanz-Leiter',d:'Stufe für Stufe weiter, 3 Versuche pro Stufe',ladder:true,
+  rules:'Ziele 50, 70, 90, 110, 130 und 150 m. Ein Treffer landet höchstens 5 m vor oder hinter dem Ziel. Treffer im 1. Versuch 3 Punkte, im 2. Versuch 2, im 3. Versuch 1, dann geht es eine Stufe weiter. Drei Fehlversuche auf einer Stufe beenden das Spiel. Höchstens 18 Punkte.',
+  st:[50,70,90,110,130,150].map(m=>({lab:m+' m',n:3,hint:'Treffer: Ball landet zwischen '+(m-5)+' und '+(m+5)+' m'})),
+  opts:a=>[['Treffer',4-a],['Daneben',0]]},
+ allround:{n:'Allround',d:'4 Stationen vom Wedge bis zum Driver',
+  rules:'Je 5 Bälle mit Wedge auf 50 m, Eisen auf 100 m, langem Eisen oder Hybrid auf 150 m und Driver. Treffer 2 Punkte, knapp 1 Punkt, daneben 0. Höchstens 40 Punkte.',
+  st:[{lab:'Wedge 50 m',n:5,t:'im 5-m-Kreis um die Fahne',k:'im 10-m-Kreis'},{lab:'Eisen 100 m',n:5,t:'im 10-m-Kreis',k:'im 20-m-Kreis'},
+   {lab:'Hybrid / Eisen 150 m',n:5,t:'im 15-m-Kreis',k:'im 25-m-Kreis'},{lab:'Driver',n:5,t:'im 30 m breiten Korridor',k:'bis 10 m neben dem Korridor'}],
+  opts:(a,s)=>[['Treffer · '+s.t,2],['Knapp · '+s.k,1],['Daneben',0]]}};
+function rgState(s){const g=RG[s.game],sh=s.sh||[],rows=g.st.map(x=>({lab:x.lab,v:[]}));let pts=0,done=false,cur=null;
+ if(g.ladder){let i=0,att=0;for(const x of sh){att++;rows[i].v.push(x?4-att:0);if(x){pts+=4-att;i++;att=0;if(i>=g.st.length){done=true;break}}else if(att>=3){done=true;break}}
+  if(!done)cur={i,lab:g.st[i].lab,sub:`Stufe ${i+1} von ${g.st.length} · Versuch ${att+1} von 3`,hint:g.st[i].hint,opts:g.opts(att+1)};
+  return{pts,max:3*g.st.length,done,cur,rows}}
+ let k=0;g.st.forEach((x,i)=>{for(let j=0;j<x.n;j++){if(k<sh.length){rows[i].v.push(sh[k]);pts+=sh[k]}else if(!cur)cur={i,lab:x.lab,sub:`Ball ${j+1} von ${x.n} · Station ${i+1} von ${g.st.length}`,hint:'',opts:g.opts(j+1,x)};k++}});
+ return{pts,max:g.st.reduce((a,x)=>a+x.n*Math.max(...g.opts(1,x).map(o=>o[1])),0),done:!cur,cur,rows}}
+const rgFin=g=>Object.values(S.range).filter(s=>s.fin&&s.game===g).sort((a,b)=>(a.date+a.id).localeCompare(b.date+b.id));
+function vRange(){const run=Object.values(S.range).filter(s=>!s.fin&&RG[s.game]).sort((a,b)=>(b.upd||0)-(a.upd||0));const f=UI.rg&&RG[UI.rg]?UI.rg:'wedge';
+ const list=rgFin(f).slice().reverse();
+ return top(`<button data-go="start">Zurück</button>`)+`<main class="wrap"><h1>Range Games</h1><p class="mut">Übungsspiele für die Range. Deine Ergebnisse werden ${ACC.user?'in deinem Konto':'auf diesem Gerät'} gespeichert.</p>
+ ${run.map(s=>{const z=rgState(s);return`<div class="box"><div class="row"><div class="sp"><b>Laufendes Spiel: ${esc(RG[s.game].n)}</b><div class="mut">${dDE(s.date)} · ${z.pts} Punkte bisher</div></div><button class="btn y" data-a="rcont" data-v="${esc(s.id)}">Weiterspielen</button><button class="x" aria-label="Spiel löschen" data-a="rdel" data-v="${esc(s.id)}">✕</button></div></div>`}).join('')}
+ ${Object.entries(RG).map(([k,g])=>{const fs=rgFin(k),sc=fs.map(s=>rgState(s).pts),l5=sc.slice(-5);
+  return`<div class="box"><div class="row"><div class="sp"><b style="font-size:19px">${g.n}</b><div class="mut">${g.d}</div></div><button class="btn p" data-a="rgo" data-v="${k}">Starten</button></div>
+  <details style="margin-top:8px"><summary class="fine">Regeln</summary><p class="fine">${g.rules}</p></details>
+  ${fs.length?`<div class="tiles" style="margin-top:8px;grid-template-columns:repeat(3,minmax(0,1fr))"><div class="tile"><b>${Math.max(...sc)}</b><span>Bestwert von ${rgState(fs[0]).max}</span></div><div class="tile"><b>${nr(l5.reduce((a,b)=>a+b,0)/l5.length)}</b><span>Ø letzte ${l5.length===1?'Runde':l5.length+' Runden'}</span></div><div class="tile"><b>${fs.length}</b><span>Gespielt</span></div></div>`:''}</div>`}).join('')}
+ <h2>Verlauf</h2><div class="chips">${Object.entries(RG).map(([k,g])=>`<button class="chip" data-a="rf" data-v="${k}" aria-pressed="${f===k}">${g.n}</button>`).join('')}</div>
+ ${list.length?list.map(s=>{const z=rgState(s),best=Math.max(...rgFin(f).map(x=>rgState(x).pts));return`<div class="rl"><div class="d"><b>${z.pts} von ${z.max} Punkten${z.pts===best?' <span class="pill">Bestwert</span>':''}</b><span class="mut">${dDE(s.date)}</span>
+  <div class="bar" style="grid-template-columns:minmax(0,1fr)"><div><i style="width:${Math.round(z.pts/z.max*100)}%"></i></div></div></div><button class="btn" data-a="rcont" data-v="${esc(s.id)}">Ansehen</button><button class="x" aria-label="Ergebnis löschen" data-a="rdel" data-v="${esc(s.id)}">✕</button></div>`}).join(''):`<p class="mut">Noch kein ${RG[f].n}-Ergebnis. Tipp oben auf „Starten“.</p>`}
+ <p class="fine" style="margin-top:18px"><span class="pill" id="sync">${esc(SYNC)}</span></p></main>`}
+function vRPlay(){const s=S.range[S.rcur],g=RG[s.game],z=rgState(s),c=z.cur;
+ const prev=rgFin(s.game).filter(x=>x.id!==s.id).map(x=>rgState(x).pts),best=prev.length?Math.max(...prev):null;
+ const rows=z.rows.filter((r,i)=>r.v.length||(c&&c.i===i)).map(r=>`<tr><td style="text-align:left">${esc(r.lab)}</td><td style="text-align:left">${r.v.map(x=>`<span class="pill" style="margin-right:4px">${x}</span>`).join('')}</td><td><b>${r.v.reduce((a,b)=>a+b,0)}</b></td></tr>`).join('');
+ return top(`<button data-go="range">Übersicht</button>`)+`<main class="wrap"><h1>${g.n}</h1><p class="mut">${dDE(s.date)}${best!=null?' · Bestwert bisher '+best:''}</p>
+ ${c?`<div class="tiles"><div class="tile"><b>${z.pts}</b><span>Punkte von ${z.max}</span></div></div>`:''}
+ ${c?`<div class="hole"><div class="hh ${c.i%2?'b':'y'}" style="grid-template-columns:1fr"><div class="c"><small>${esc(c.sub)}</small><span class="n" style="font-size:52px">${esc(c.lab)}</span></div></div>
+  ${c.hint?`<p class="mut" style="margin:10px 12px 0">${esc(c.hint)}</p>`:''}
+  <div style="display:grid;gap:8px;padding:12px">${c.opts.map(([l,p])=>`<button class="btn big${p?'':' dan'}" data-a="rsh" data-v="${s.game==='leiter'?(p?1:0):p}" style="justify-content:space-between;text-align:left"><span>${esc(l)}</span><span>${p} P.</span></button>`).join('')}</div></div>`
+ :`<div class="box"><p class="fine" style="margin:0">Ergebnis</p><p class="big" style="margin:4px 0 8px">${z.pts} von ${z.max} Punkten</p><p>${best==null?'Dein erstes Ergebnis in diesem Spiel.':z.pts>best?'Neuer Bestwert! Vorher '+best+'.':z.pts===best?'Bestwert eingestellt.':'Bestwert bleibt '+best+'.'}</p>
+  <div class="row"><button class="btn p" data-a="rgo" data-v="${s.game}">Nochmal spielen</button><button class="btn" data-go="range">Zur Übersicht</button></div></div>`}
+ <div class="row" style="margin:8px 0"><button class="btn" data-a="rund"${(s.sh||[]).length?'':' disabled'}>Letzten Ball rückgängig</button></div>
+ ${rows?`<h2>Bisher</h2><div class="scroll"><table class="lb"><thead><tr><th style="text-align:left">Station</th><th>Bälle</th><th>Punkte</th></tr></thead><tbody>${rows}</tbody></table></div>`:''}
+ <p class="fine" style="margin-top:18px"><span class="pill" id="sync">${esc(SYNC)}</span></p></main>`}
 
 /* ===== Dialog ===== */
 function ask(msg,ok,yes){$('#modal').innerHTML=`<div class="modal"><div class="box" role="dialog" aria-modal="true"><p>${esc(msg)}</p><div class="row"><span class="sp"></span><button class="btn" data-m="0">Abbrechen</button><button class="btn p" data-m="1">${esc(yes)}</button></div></div></div>`;
@@ -508,6 +562,12 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g
  if(a==='open'){S.cur=v;UI.se=null;saveLocal();location.hash='#loch';return}
  if(a==='del'){const x=S.rounds[v];return ask(`Runde vom ${dDE(x.date)} (${rTitle(x)}) wirklich löschen?`,()=>{delete S.rounds[v];if(S.cur===v)S.cur=null;S.gone[v]=Date.now();if(x.live&&FB)FB.live.del(x.live).catch(()=>{});saveLocal();queue(v);render()},'Löschen')}
  if(a==='met'){UI.met=v;return render()}
+ if(a==='rf'){UI.rg=v;return render()}
+ if(a==='rgo'){const s={id:'g'+Date.now().toString(36),game:v,date:today(),sh:[],fin:false,name:S.prof.name||'',v:1};const z=rgState(s);s.score=0;s.max=z.max;S.range[s.id]=s;S.rcur=s.id;UI.rg=v;save(s);LASTV=null;location.hash='#rspiel';if(location.hash==='#rspiel')render();return}
+ if(a==='rcont'){S.rcur=v;saveLocal();location.hash='#rspiel';return}
+ if(a==='rdel'){const x=S.range[v];return ask(`${RG[x.game].n} vom ${dDE(x.date)} wirklich löschen?`,()=>{delete S.range[v];if(S.rcur===v)S.rcur=null;S.gone[v]=Date.now();saveLocal();queue(v);render()},'Löschen')}
+ if(a==='rsh'||a==='rund'){const s=S.range[S.rcur];if(!s)return;s.sh=s.sh||[];if(a==='rsh'){if(rgState(s).done)return;s.sh.push(+v)}else s.sh.pop();
+  const z=rgState(s);s.fin=z.done;s.score=z.pts;s.max=z.max;save(s);return render()}
  if(a==='ggl')return acc(()=>FB.google());
  if(a==='li')return acc(()=>FB.login((UI.am||'').trim(),UI.ap||''));
  if(a==='reg')return acc(()=>FB.register((UI.am||'').trim(),UI.ap||'',S.prof.name));
@@ -515,7 +575,7 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g
  if(a==='out')return ask('Abmelden? Deine Runden bleiben in deinem Konto und sind nach der nächsten Anmeldung wieder da. Auf diesem Gerät werden sie entfernt.',()=>{if(UNSUB){UNSUB();UNSUB=null}COL=null;S=EMPTY();saveLocal();UI.amsg='';FB.logout().then(()=>{location.hash='#start';render()})},'Abmelden');
  if(a==='leave'){location.href=location.pathname;return}
  if(a==='lvsh'){const u=v;if(navigator.share)navigator.share({title:'Live-Stand Gut Freiberg',url:u}).catch(()=>{});else(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>$('#lvm').textContent='Link kopiert.',()=>$('#lvm').textContent='Bitte den Link oben markieren und kopieren.');return}
- if(a==='copy'){const t=JSON.stringify({profil:S.prof,runden:S.rounds});(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$('#cpm').textContent='Kopiert.',()=>$('#cpm').textContent='Kopieren nicht möglich.');return}
+ if(a==='copy'){const t=JSON.stringify({profil:S.prof,runden:S.rounds,range:S.range});(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$('#cpm').textContent='Kopiert.',()=>$('#cpm').textContent='Kopieren nicht möglich.');return}
  if(!r)return;const C=ctx(r),i=Math.min(r.at||0,C.N-1);
  if(a==='hole'){r.at=Math.max(0,Math.min(C.N-1,+v));saveLocal();if(!b.closest('.strip')){LASTV=null}return render()}
  if(a==='se'){UI.se=v;return render()}

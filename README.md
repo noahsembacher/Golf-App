@@ -7,6 +7,7 @@ Private, inoffizielle Web-App (PWA) für Runden am Golfplatz Gut Freiberg.
 - Spielvorgabe nach WHS, Vorgabeschläge pro Loch automatisch
 - Statistik pro Loch (Putts, Abschlag, GIR, Strafschläge, Bunker, Up and Down) mit Auswertung und Verlauf
 - Anmeldung mit Google oder E-Mail (Firebase Auth), Runden und Profil online in Firestore, offline zuerst lokal und später synchronisiert; lokale Runden werden beim ersten Login übernommen
+- Range Games: Wedge Challenge, Distanz-Leiter und Allround mit Bestwert, Schnitt und Verlauf; jede Session als eigenes Dokument `users/<uid>/data/g…` mit `{game, date, sh, fin, score, max}` (vorbereitet für den Vergleich mit Freunden)
 - Live-Stand per geheimem Link teilen (`?live=<code>`), Flightpartner sehen Stand und Scorekarte ohne Anmeldung
 
 ## Firebase

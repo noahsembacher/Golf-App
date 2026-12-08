@@ -137,7 +137,7 @@ const F={
  green:{n:'Greensome',d:'beide abschlagen, dann abwechselnd',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  chap:{n:'Chapman',d:'Ballwechsel nach dem Abschlag',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  skins:{n:'Skins',d:'Lochgewinn mit Übertrag',ball:'ind',modes:{skins:100},min:2,max:4}};
-const VER='Version 7.1 · Range Games';
+const VER='Version 7.2 · Range Games';
 const MODE={stroke:'Zählspiel',stable:'Stableford',match:'Matchplay',skins:'Skins'};
 
 /* ===== Hilfen ===== */
@@ -279,8 +279,9 @@ function render(){if(LIVECODE){const tmp=document.createElement('div');tmp.inner
  const v=(location.hash||'#start').slice(1);const r=S.rounds[S.cur];
  const need=['loch','karte','stand','auswertung'].includes(v);
  if(need&&!r){location.hash='#start';return}
+ if(v==='rsetup'&&!RG[UI.sg]){location.hash='#range';return}
  if(v==='rspiel'&&!(S.range[S.rcur]&&RG[S.range[S.rcur].game])){location.hash='#range';return}
- const V={start:vStart,neu:vNew,loch:vHole,karte:vCard,stand:vStand,auswertung:vEval,verlauf:vHist,profil:vProf,range:vRange,rspiel:vRPlay,wsetup:vWSetup}[v]||vStart;
+ const V={start:vStart,neu:vNew,loch:vHole,karte:vCard,stand:vStand,auswertung:vEval,verlauf:vHist,profil:vProf,range:vRange,rspiel:vRPlay,rsetup:vRSetup}[v]||vStart;
  const same=v===LASTV;LASTV=v;const tmp=document.createElement('div');tmp.innerHTML=V(r)+(need?tabs(v):'');
  if(same)morph($('#app'),tmp);else{$('#app').replaceChildren(...tmp.childNodes);window.scrollTo(0,0)}
  if(v==='verlauf')drawChart();
@@ -492,98 +493,113 @@ function vProf(){const p=S.prof;return top(`<button data-go="start">Zurück</but
  <p class="fine">${VER}</p></main>`}
 
 /* ===== Range Games =====
-   Jede Session ist ein eigenes Dokument users/<uid>/data/g… mit {id,game,date,sh:[...],fin,score,max,name,upd,v:1}.
-   sh = Ergebnis pro Ball (Punkte; bei der Leiter 1 = Treffer, 0 = daneben). score/max stehen mit drin, damit die
-   spätere Freunde-Funktion nur Zusammenfassungen lesen muss. Regeln sind eine erste Version (Annahmen). */
+   Jede Session ist ein eigenes Dokument users/<uid>/data/g… mit {id,game,date,cfg,sh,fin,score,max,name,upd,v}.
+   Neue Sessions (v:3) haben cfg={dist:[m…],n,kind,from,to,step,count}; sh = [{t:Ziel,a:geflogen|null,dev:Abweichung,dir,p:Punkte}].
+   Alte Sessions ohne cfg (Version 7) werden mit den alten Regeln (st/opts) angezeigt.
+   score/max stehen mit drin, damit die spätere Freunde-Funktion nur Zusammenfassungen lesen muss. */
 const RG={
- wedge:{n:'Wedge Challenge',d:'Abstände und Bälle frei wählbar, Punkte nach Abweichung vom Ziel',input:true,
-  rules:'Du wählst die Abstände (Standard 30 bis 130 m) und wie viele Bälle pro Abstand. Pro Ball trägst du ein, wie weit er geflogen ist, oder alternativ, wie viele Meter er vom Ziel weg lag. Punkte je nach Abweichung im Verhältnis zur Zieldistanz: bis 2 % 5 Punkte, bis 5 % 4, bis 8 % 3, bis 12 % 2, bis 15 % 1, darüber 0. Beispiel 50 m: bis 1 m 5 Punkte, bis 2,5 m 4, bis 4 m 3, bis 6 m 2, bis 7,5 m 1.',
-  st:[30,40,50,60,70,80].map(m=>({lab:m+' m',n:3})),
-  opts:()=>[['Unter 1 m',3],['1 bis 3 m',2],['3 bis 5 m',1],['Weiter als 5 m',0]]},
- leiter:{n:'Distanz-Leiter',d:'Stufe für Stufe weiter, 3 Versuche pro Stufe',ladder:true,
-  rules:'Ziele 50, 70, 90, 110, 130 und 150 m. Ein Treffer landet höchstens 5 m vor oder hinter dem Ziel. Treffer im 1. Versuch 3 Punkte, im 2. Versuch 2, im 3. Versuch 1, dann geht es eine Stufe weiter. Drei Fehlversuche auf einer Stufe beenden das Spiel. Höchstens 18 Punkte.',
-  st:[50,70,90,110,130,150].map(m=>({lab:m+' m',n:3,hint:'Treffer: Ball landet zwischen '+(m-5)+' und '+(m+5)+' m'})),
-  opts:a=>[['Treffer',4-a],['Daneben',0]]},
- allround:{n:'Allround',d:'4 Stationen vom Wedge bis zum Driver',
-  rules:'Je 5 Bälle mit Wedge auf 50 m, Eisen auf 100 m, langem Eisen oder Hybrid auf 150 m und Driver. Treffer 2 Punkte, knapp 1 Punkt, daneben 0. Höchstens 40 Punkte.',
+ wedge:{n:'Wedge Challenge',d:'Mehrere Bälle pro Abstand, Punkte nach Nähe zum Ziel',nLab:'Bälle pro Abstand',
+  def:{from:30,to:130,step:10,kind:'step',count:8,n:3,mode:'d'},
+  how:'Pro Abstand spielst du die eingestellte Zahl Bälle, dann geht es zum nächsten Abstand.',
+  st:[30,40,50,60,70,80].map(m=>({lab:m+' m',n:3})),opts:()=>[['Unter 1 m',3],['1 bis 3 m',2],['3 bis 5 m',1],['Weiter als 5 m',0]]},
+ leiter:{n:'Distanz-Leiter',d:'Stufe für Stufe nach oben, nur Treffer bringen dich weiter',ladder:true,nLab:'Versuche pro Stufe',
+  def:{from:50,to:150,step:20,kind:'step',count:6,n:3,mode:'d'},
+  how:'Die Abstände sind Stufen von kurz nach lang. Ein Treffer ist ein Ball mit mindestens 3 Punkten (höchstens 8 % daneben). Er zählt mit seinen Punkten und bringt dich eine Stufe weiter. Fehlversuche geben 0 Punkte. Schaffst du eine Stufe in den eingestellten Versuchen nicht, ist das Spiel vorbei.',
+  st:[50,70,90,110,130,150].map(m=>({lab:m+' m',n:3})),opts:a=>[['Treffer',4-a],['Daneben',0]]},
+ allround:{n:'Allround',d:'Jeder Ball ein neues Ziel, kurz und lang gemischt',nLab:'Bälle pro Abstand',
+  def:{from:30,to:170,step:20,kind:'rand',count:12,n:1,mode:'d'},
+  how:'Die Abstände kommen in zufälliger Reihenfolge, so übst du wie auf dem Platz mit wechselnden Schlägern.',
   st:[{lab:'Wedge 50 m',n:5,t:'im 5-m-Kreis um die Fahne',k:'im 10-m-Kreis'},{lab:'Eisen 100 m',n:5,t:'im 10-m-Kreis',k:'im 20-m-Kreis'},
    {lab:'Hybrid / Eisen 150 m',n:5,t:'im 15-m-Kreis',k:'im 25-m-Kreis'},{lab:'Driver',n:5,t:'im 30 m breiten Korridor',k:'bis 10 m neben dem Korridor'}],
   opts:(a,s)=>[['Treffer · '+s.t,2],['Knapp · '+s.k,1],['Daneben',0]]}};
+const PTS_TXT='Punkte nach Abweichung im Verhältnis zum Abstand: bis 2 % 5 Punkte, bis 5 % 4, bis 8 % 3, bis 12 % 2, bis 15 % 1, darüber 0. Beispiel 100 m: bis 2 m 5 Punkte, bis 5 m 4, bis 8 m 3, bis 12 m 2, bis 15 m 1.';
 const WZ=[[.02,5],[.05,4],[.08,3],[.12,2],[.15,1]];
 const wPts=(dev,t)=>{const r=Math.abs(dev)/t;for(const[z,p]of WZ)if(r<=z+1e-9)return p;return 0};
-const WDEF=()=>({dist:[30,40,50,60,70,80,90,100,110,120,130],n:3,mode:'d'});
-const wCfg=()=>{const w=S.prof.wedge||{};const d=WDEF();return{dist:Array.isArray(w.dist)&&w.dist.length?w.dist:d.dist,n:w.n||d.n,mode:w.mode||d.mode}};
 const DIRS={k:'zu kurz',l:'zu lang',li:'links',re:'rechts'};
-function rgState(s){const g=RG[s.game],sh=s.sh||[];let pts=0,done=false,cur=null;
- if(g.input&&s.cfg){const c=s.cfg,rows=c.dist.map(m=>({lab:m+' m',t:m,v:[],x:[]}));let k=0;
-  c.dist.forEach((m,i)=>{for(let j=0;j<c.n;j++){if(k<sh.length){const x=sh[k];rows[i].v.push(x.p);rows[i].x.push(x);pts+=x.p}else if(!cur)cur={i,t:m,lab:m+' m',sub:`Ball ${j+1} von ${c.n} · Abstand ${i+1} von ${c.dist.length}`};k++}});
-  return{pts,max:5*c.n*c.dist.length,done:!cur,cur,rows,inp:true}}
- const rows=g.st.map(x=>({lab:x.lab,v:[]}));
+const gCfg=k=>Object.assign({},RG[k].def,((S.prof.rg||{})[k])||{});
+function gSteps(c){const a=Math.min(c.from,c.to),b=Math.max(c.from,c.to),out=[];for(let m=a;m<=b&&out.length<40;m+=c.step)out.push(m);return out}
+function gDist(k,c){if(c.kind==='step')return gSteps(c);const a=Math.min(c.from,c.to),b=Math.max(c.from,c.to),span=b-a+1,out=[];
+ for(let i=0;i<c.count;i++){let m,tries=0;do{m=a+Math.floor(Math.random()*span)}while(out.includes(m)&&span>c.count&&++tries<50);out.push(m)}
+ return RG[k].ladder?out.sort((x,y)=>x-y):out}
+function rgState(s){const g=RG[s.game],sh=s.sh||[];let pts=0,cur=null;
+ if(s.cfg){const c=s.cfg,L=c.dist.length,rows=c.dist.map(m=>({lab:m+' m',t:m,v:[],x:[]}));
+  if(g.ladder){let i=0,att=0,done=false;for(const x of sh){rows[i].v.push(x.p);rows[i].x.push(x);pts+=x.p;att++;
+    if(x.p>=3){i++;att=0;if(i>=L){done=true;break}}else if(att>=c.n){done=true;break}}
+   if(!done)cur={i,t:c.dist[i],lab:c.dist[i]+' m',sub:`Stufe ${i+1} von ${L} · Versuch ${att+1} von ${c.n}`,need:1};
+   return{pts,max:5*L,done,cur,rows,inp:true}}
+  let k=0;c.dist.forEach((m,i)=>{for(let j=0;j<c.n;j++){if(k<sh.length){const x=sh[k];rows[i].v.push(x.p);rows[i].x.push(x);pts+=x.p}else if(!cur)cur={i,t:m,lab:m+' m',sub:c.n>1?`Ball ${j+1} von ${c.n} · Abstand ${i+1} von ${L}`:`Ball ${i+1} von ${L}`};k++}});
+  return{pts,max:5*c.n*L,done:!cur,cur,rows,inp:true}}
+ const rows=g.st.map(x=>({lab:x.lab,v:[]}));let done=false;
  if(g.ladder){let i=0,att=0;for(const x of sh){att++;rows[i].v.push(x?4-att:0);if(x){pts+=4-att;i++;att=0;if(i>=g.st.length){done=true;break}}else if(att>=3){done=true;break}}
-  if(!done)cur={i,lab:g.st[i].lab,sub:`Stufe ${i+1} von ${g.st.length} · Versuch ${att+1} von 3`,hint:g.st[i].hint,opts:g.opts(att+1)};
+  if(!done)cur={i,lab:g.st[i].lab,sub:`Stufe ${i+1} von ${g.st.length} · Versuch ${att+1} von 3`,opts:g.opts(att+1)};
   return{pts,max:3*g.st.length,done,cur,rows}}
- let k=0;g.st.forEach((x,i)=>{for(let j=0;j<x.n;j++){if(k<sh.length){rows[i].v.push(sh[k]);pts+=sh[k]}else if(!cur)cur={i,lab:x.lab,sub:`Ball ${j+1} von ${x.n} · Station ${i+1} von ${g.st.length}`,hint:'',opts:g.opts(j+1,x)};k++}});
+ let k=0;g.st.forEach((x,i)=>{for(let j=0;j<x.n;j++){if(k<sh.length){rows[i].v.push(sh[k]);pts+=sh[k]}else if(!cur)cur={i,lab:x.lab,sub:`Ball ${j+1} von ${x.n} · Station ${i+1} von ${g.st.length}`,opts:g.opts(j+1,x)};k++}});
  return{pts,max:g.st.reduce((a,x)=>a+x.n*Math.max(...g.opts(1,x).map(o=>o[1])),0),done:!cur,cur,rows}}
 const rgFin=g=>Object.values(S.range).filter(s=>s.fin&&s.game===g).sort((a,b)=>(a.date+a.id).localeCompare(b.date+b.id));
+const pc=z=>z.max?Math.round(z.pts/z.max*100):0;
+const cfgTxt=c=>c.kind==='rand'?`${c.dist.length} zufällige Abstände ${Math.min(c.from,c.to)}–${Math.max(c.from,c.to)} m`:`${c.dist[0]}–${c.dist[c.dist.length-1]} m`;
 function vRange(){const run=Object.values(S.range).filter(s=>!s.fin&&RG[s.game]).sort((a,b)=>(b.upd||0)-(a.upd||0));const f=UI.rg&&RG[UI.rg]?UI.rg:'wedge';
  const list=rgFin(f).slice().reverse();
- return top(`<button data-go="start">Zurück</button>`)+`<main class="wrap"><h1>Range Games</h1><p class="mut">Übungsspiele für die Range. Deine Ergebnisse werden ${ACC.user?'in deinem Konto':'auf diesem Gerät'} gespeichert.</p>
+ return top(`<button data-go="start">Zurück</button>`)+`<main class="wrap"><h1>Range Games</h1><p class="mut">Übungsspiele für die Range. Je näher am Ziel, desto mehr Punkte. Deine Ergebnisse werden ${ACC.user?'in deinem Konto':'auf diesem Gerät'} gespeichert.</p>
  ${run.map(s=>{const z=rgState(s);return`<div class="box"><div class="row"><div class="sp"><b>Laufendes Spiel: ${esc(RG[s.game].n)}</b><div class="mut">${dDE(s.date)} · ${z.pts} Punkte bisher</div></div><button class="btn y" data-a="rcont" data-v="${esc(s.id)}">Weiterspielen</button><button class="x" aria-label="Spiel löschen" data-a="rdel" data-v="${esc(s.id)}">✕</button></div></div>`}).join('')}
- ${Object.entries(RG).map(([k,g])=>{const fs=rgFin(k),zs=fs.map(rgState),sc=zs.map(z=>g.input?Math.round(z.pts/z.max*100):z.pts),l5=sc.slice(-5),u=g.input?' %':'';
+ ${Object.entries(RG).map(([k,g])=>{const fs=rgFin(k),sc=fs.map(s=>pc(rgState(s))),l5=sc.slice(-5);
   return`<div class="box"><div class="row"><div class="sp"><b style="font-size:19px">${g.n}</b><div class="mut">${g.d}</div></div><button class="btn p" data-a="rgo" data-v="${k}">Starten</button></div>
-  <details style="margin-top:8px"><summary class="fine">Regeln</summary><p class="fine">${g.rules}</p></details>
-  ${fs.length?`<div class="tiles" style="margin-top:8px;grid-template-columns:repeat(3,minmax(0,1fr))"><div class="tile"><b>${Math.max(...sc)}${u}</b><span>${g.input?'Bestwert (Anteil der Punkte)':'Bestwert von '+zs[0].max}</span></div><div class="tile"><b>${nr(l5.reduce((a,b)=>a+b,0)/l5.length)}${u}</b><span>Ø letzte ${l5.length===1?'Runde':l5.length+' Runden'}</span></div><div class="tile"><b>${fs.length}</b><span>Gespielt</span></div></div>`:''}</div>`}).join('')}
+  ${fs.length?`<div class="tiles" style="margin-top:8px;grid-template-columns:repeat(3,minmax(0,1fr))"><div class="tile"><b>${Math.max(...sc)} %</b><span>Bestwert</span></div><div class="tile"><b>${nr(l5.reduce((a,b)=>a+b,0)/l5.length)} %</b><span>Ø letzte ${l5.length===1?'Runde':l5.length+' Runden'}</span></div><div class="tile"><b>${fs.length}</b><span>Gespielt</span></div></div>`:''}</div>`}).join('')}
+ <p class="fine">Bestwert und Schnitt in Prozent der möglichen Punkte, weil jedes Spiel anders eingestellt sein kann.</p>
  <h2>Verlauf</h2><div class="chips">${Object.entries(RG).map(([k,g])=>`<button class="chip" data-a="rf" data-v="${k}" aria-pressed="${f===k}">${g.n}</button>`).join('')}</div>
- ${list.length?list.map(s=>{const z=rgState(s),best=Math.max(...rgFin(f).map(x=>{const y=rgState(x);return y.pts/y.max}));return`<div class="rl"><div class="d"><b>${z.pts} von ${z.max} Punkten${z.inp?' ('+Math.round(z.pts/z.max*100)+' %)':''}${Math.abs(z.pts/z.max-best)<1e-9?' <span class="pill">Bestwert</span>':''}</b><span class="mut">${dDE(s.date)}${s.cfg?' · '+s.cfg.dist.length+' Abstände × '+s.cfg.n+' Bälle':''}</span>
-  <div class="bar" style="grid-template-columns:minmax(0,1fr)"><div><i style="width:${Math.round(z.pts/z.max*100)}%"></i></div></div></div><button class="btn" data-a="rcont" data-v="${esc(s.id)}">Ansehen</button><button class="x" aria-label="Ergebnis löschen" data-a="rdel" data-v="${esc(s.id)}">✕</button></div>`}).join(''):`<p class="mut">Noch kein ${RG[f].n}-Ergebnis. Tipp oben auf „Starten“.</p>`}
+ ${list.length?list.map(s=>{const z=rgState(s),best=Math.max(...rgFin(f).map(x=>pc(rgState(x))));return`<div class="rl"><div class="d"><b>${z.pts} von ${z.max} Punkten (${pc(z)} %)${pc(z)===best?' <span class="pill">Bestwert</span>':''}</b><span class="mut">${dDE(s.date)}${s.cfg?' · '+cfgTxt(s.cfg)+(s.cfg.n>1?' · '+s.cfg.n+(RG[s.game].ladder?' Versuche':' Bälle'):''):''}</span>
+  <div class="bar" style="grid-template-columns:minmax(0,1fr)"><div><i style="width:${pc(z)}%"></i></div></div></div><button class="btn" data-a="rcont" data-v="${esc(s.id)}">Ansehen</button><button class="x" aria-label="Ergebnis löschen" data-a="rdel" data-v="${esc(s.id)}">✕</button></div>`}).join(''):`<p class="mut">Noch kein ${RG[f].n}-Ergebnis. Tipp oben auf „Starten“.</p>`}
  <p class="fine" style="margin-top:18px"><span class="pill" id="sync">${esc(SYNC)}</span></p></main>`}
+function vRSetup(){const k=RG[UI.sg]?UI.sg:'wedge',g=RG[k],c=gCfg(k),st=gSteps(c),L=c.kind==='rand'?c.count:st.length;
+ const numIn=(f,lab,val)=>`<div><label class="f" for="rs-${f}">${lab}</label><input id="rs-${f}" data-rs="${f}" type="text" inputmode="numeric" autocomplete="off" value="${val}"></div>`;
+ const chips=(f,arr,cur,suf='')=>`<div class="chips">${arr.map(n=>`<button class="chip" data-a="rset" data-f="${f}" data-v="${n}" aria-pressed="${cur===n}">${n}${suf}</button>`).join('')}</div>`;
+ const N=g.ladder?L:L*c.n;
+ return top(`<button data-go="range">Zurück</button>`)+`<main class="wrap"><h1>${g.n}</h1><p class="mut">${g.how}</p>
+ <h2>Abstände</h2><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${numIn('from','Von (m)',c.from)}${numIn('to','Bis (m)',c.to)}</div>
+ <label class="f">Wie sollen die Abstände kommen?</label><div class="chips"><button class="chip" data-a="rset" data-f="kind" data-v="step" aria-pressed="${c.kind==='step'}">In festen Schritten</button><button class="chip" data-a="rset" data-f="kind" data-v="rand" aria-pressed="${c.kind==='rand'}">Zufällig</button></div>
+ ${c.kind==='step'?`<label class="f">Schrittweite</label>${chips('step',[5,10,15,20,25,30],c.step,' m')}
+  <p class="fine" style="margin-top:10px">Deine Abstände: ${st.map(m=>m+' m').join(', ')}</p>`
+ :`<label class="f">Wie viele Abstände?</label>${chips('count',[5,6,8,10,12,15,20],c.count)}
+  <p class="fine" style="margin-top:10px">${c.count} Abstände zwischen ${Math.min(c.from,c.to)} und ${Math.max(c.from,c.to)} m, jedes Mal neu ausgelost${g.ladder?', als Leiter von kurz nach lang sortiert':''}.</p>`}
+ <h2>${g.nLab}</h2>${chips('n',g.ladder?[1,2,3,4,5]:[1,2,3,4,5,6,8,10],c.n)}
+ <h2>Eingabe pro Ball</h2><div class="chips"><button class="chip" data-a="rset" data-f="mode" data-v="d" aria-pressed="${c.mode==='d'}">Geflogene Distanz</button><button class="chip" data-a="rset" data-f="mode" data-v="a" aria-pressed="${c.mode==='a'}">Abweichung selbst eintragen</button></div>
+ <p class="fine">Das kannst du auch während des Spiels bei jedem Ball umstellen.</p>
+ <div class="box"><b>${g.ladder?L+' Stufen, bis zu '+c.n+' Versuche pro Stufe':L+' Abstände × '+c.n+' '+(c.n===1?'Ball':'Bälle')+' = '+N+' Bälle'}</b><div class="mut">Höchstens ${5*(g.ladder?L:N)} Punkte</div>
+ <p class="fine">${PTS_TXT}</p></div>
+ <button class="btn p big" data-a="rstart" data-v="${k}"${L?'':' disabled'}>Starten</button></main>`}
+function rSet(k,o){S.prof.rg=S.prof.rg||{};const c=Object.assign(gCfg(k),o);S.prof.rg[k]=c;S.prof.upd=Date.now();saveLocal();queue('profil');render()}
+function rStart(k){const c=gCfg(k),dist=gDist(k,c);if(!dist.length)return;const s={id:'g'+Date.now().toString(36),game:k,date:today(),cfg:{dist,n:c.n,kind:c.kind,from:c.from,to:c.to,step:c.step,count:c.count},sh:[],fin:false,name:S.prof.name||'',v:3};
+ s.score=0;s.max=rgState(s).max;S.range[s.id]=s;S.rcur=s.id;UI.rg=k;UI.wi='';UI.wd=null;UI.wm=c.mode;save(s);LASTV=null;location.hash='#rspiel';if(location.hash==='#rspiel')render()}
 function vRPlay(){const s=S.range[S.rcur],g=RG[s.game],z=rgState(s),c=z.cur;
- const prev=rgFin(s.game).filter(x=>x.id!==s.id).map(x=>rgState(x)).filter(x=>!z.inp||x.inp),bp=prev.length?Math.max(...prev.map(x=>x.pts/x.max)):null,best=bp==null?null:z.inp?Math.round(bp*100)+' %':Math.round(bp*z.max),mine=z.inp?Math.round(z.pts/z.max*100)+' %':z.pts,better=bp!=null&&z.pts/z.max>bp+1e-9,same=bp!=null&&Math.abs(z.pts/z.max-bp)<1e-9;
+ const prev=rgFin(s.game).filter(x=>x.id!==s.id).map(x=>pc(rgState(x))),best=prev.length?Math.max(...prev):null,mine=pc(z);
  const rows=z.rows.filter((r,i)=>r.v.length||(c&&c.i===i)).map(r=>`<tr><td style="text-align:left">${esc(r.lab)}</td><td style="text-align:left">${r.x?r.x.map(x=>`<span class="pill" style="margin:0 4px 4px 0">${esc(wDev(x))} · ${x.p}</span>`).join(''):r.v.map(x=>`<span class="pill" style="margin-right:4px">${x}</span>`).join('')}</td><td><b>${r.v.reduce((a,b)=>a+b,0)}</b></td></tr>`).join('');
  const sum=z.inp&&z.done?wSum(z):'';
- return top(`<button data-go="range">Übersicht</button>`)+`<main class="wrap"><h1>${g.n}</h1><p class="mut">${dDE(s.date)}${best!=null?' · Bestwert bisher '+best:''}</p>
+ return top(`<button data-go="range">Übersicht</button>`)+`<main class="wrap"><h1>${g.n}</h1><p class="mut">${dDE(s.date)}${best!=null?' · Bestwert bisher '+best+' %':''}</p>
  ${c?`<div class="tiles"><div class="tile"><b>${z.pts}</b><span>Punkte von ${z.max}</span></div></div>`:''}
- ${c&&z.inp?wInput(c):''}
+ ${c&&z.inp?wInput(c,g):''}
  ${c&&!z.inp?`<div class="hole"><div class="hh ${c.i%2?'b':'y'}" style="grid-template-columns:1fr"><div class="c"><small>${esc(c.sub)}</small><span class="n" style="font-size:52px">${esc(c.lab)}</span></div></div>
-  ${c.hint?`<p class="mut" style="margin:10px 12px 0">${esc(c.hint)}</p>`:''}
   <div style="display:grid;gap:8px;padding:12px">${c.opts.map(([l,p])=>`<button class="btn big${p?'':' dan'}" data-a="rsh" data-v="${s.game==='leiter'?(p?1:0):p}" style="justify-content:space-between;text-align:left"><span>${esc(l)}</span><span>${p} P.</span></button>`).join('')}</div></div>`
- :c?'':`<div class="box"><p class="fine" style="margin:0">Ergebnis</p><p class="big" style="margin:4px 0 8px">${z.pts} von ${z.max} Punkten</p><p>${z.inp?'Das sind '+mine+' der möglichen Punkte. ':''}${best==null?'Dein erstes Ergebnis in diesem Spiel.':better?'Neuer Bestwert! Vorher '+best+'.':same?'Bestwert eingestellt.':'Bestwert bleibt '+best+'.'}</p>
-  ${sum}<div class="row"><button class="btn p" data-a="${s.cfg?'wre':'rgo'}" data-v="${s.game}">Nochmal spielen</button><button class="btn" data-go="range">Zur Übersicht</button></div></div>`}
+ :c?'':`<div class="box"><p class="fine" style="margin:0">Ergebnis</p><p class="big" style="margin:4px 0 8px">${z.pts} von ${z.max} Punkten</p><p>Das sind ${mine} % der möglichen Punkte. ${best==null?'Dein erstes Ergebnis in diesem Spiel.':mine>best?'Neuer Bestwert! Vorher '+best+' %.':mine===best?'Bestwert eingestellt.':'Bestwert bleibt '+best+' %.'}</p>
+  ${sum}<div class="row"><button class="btn p" data-a="${s.cfg?'rstart':'rgo'}" data-v="${s.game}">Nochmal spielen</button><button class="btn" data-a="rgo" data-v="${s.game}">Einstellungen ändern</button><button class="btn" data-go="range">Zur Übersicht</button></div></div>`}
  <div class="row" style="margin:8px 0"><button class="btn" data-a="rund"${(s.sh||[]).length?'':' disabled'}>Letzten Ball rückgängig</button></div>
- ${rows?`<h2>${z.done?"Alle Bälle":"Bisher"}</h2><div class="scroll"><table class="lb"><thead><tr><th style="text-align:left">Station</th><th>Bälle</th><th>Punkte</th></tr></thead><tbody>${rows}</tbody></table></div>`:''}
+ ${rows?`<h2>${z.done?'Alle Bälle':'Bisher'}</h2><div class="scroll"><table class="lb"><thead><tr><th style="text-align:left">Abstand</th><th>Bälle</th><th>Punkte</th></tr></thead><tbody>${rows}</tbody></table></div>`:''}
  <p class="fine" style="margin-top:18px"><span class="pill" id="sync">${esc(SYNC)}</span></p></main>`}
-
 const wDev=x=>{const d=Math.round(x.dev*10)/10;return(x.a!=null?nr(x.a)+' m ('+(d>0?'+':'')+(d?nr(d):'genau')+')':(x.dir?DIRS[x.dir]+' ':'')+nr(Math.abs(d))+' m')};
-function wHint(t){let lo=0;return WZ.map(([z,p])=>{const m=nr(Math.round(t*z*10)/10);return p+' P. bis '+m+' m'}).join(' · ')}
-function wInput(c){const m=UI.wm||wCfg().mode;
+function wHint(t){return WZ.map(([z,p])=>p+' P. bis '+nr(Math.round(t*z*10)/10)+' m').join(' · ')}
+function wInput(c,g){const m=UI.wm||'d';
  return`<div class="hole"><div class="hh ${c.i%2?'b':'y'}" style="grid-template-columns:1fr"><div class="c"><small>${esc(c.sub)}</small><span class="n" style="font-size:52px">${esc(c.lab)}</span></div></div>
- <div style="padding:12px"><div class="chips"><button class="chip" data-a="wm" data-v="d" aria-pressed="${m==='d'}">Distanz eintragen</button><button class="chip" data-a="wm" data-v="a" aria-pressed="${m==='a'}">Abweichung vom Ziel</button></div>
+ <div style="padding:12px"><div class="chips"><button class="chip" data-a="wm" data-v="d" aria-pressed="${m==='d'}">Distanz eintragen</button><button class="chip" data-a="wm" data-v="a" aria-pressed="${m==='a'}">Abweichung eintragen</button></div>
  <label class="f" for="wi">${m==='d'?'Wie weit ist der Ball geflogen? (Meter)':'Wie viele Meter lag der Ball vom Ziel weg?'}</label>
  <div class="row" style="flex-wrap:nowrap"><input id="wi" data-ui="wi" type="text" inputmode="decimal" autocomplete="off" value="${esc(UI.wi||'')}" placeholder="${m==='d'?'z. B. '+(c.t-2):'z. B. 3'}"><button class="btn p" data-a="wok" data-v="${c.t}">Eintragen</button></div>
  ${m==='a'?`<p class="fine" style="margin:10px 0 6px">Richtung (freiwillig)</p><div class="chips">${Object.entries(DIRS).map(([k,l])=>`<button class="chip" data-a="wd" data-v="${k}" aria-pressed="${UI.wd===k}">${l}</button>`).join('')}</div>`:''}
- <p id="werr" class="fine" style="color:var(--r)" aria-live="polite"></p><p class="fine" style="margin:0">${wHint(c.t)}</p></div></div>`}
+ <p id="werr" class="fine" style="color:var(--r)" aria-live="polite"></p><p class="fine" style="margin:0">${g.ladder?'Treffer ab 3 Punkten, also höchstens '+nr(Math.round(c.t*.08*10)/10)+' m daneben. ':''}${wHint(c.t)}</p></div></div>`}
 function wSum(z){const all=z.rows.flatMap(r=>r.x);if(!all.length)return'';const ad=a=>a.length?nr(Math.round(a.reduce((s,x)=>s+Math.abs(x.dev),0)/a.length*10)/10)+' m':'–';
- const sg=all.filter(x=>x.a!=null||x.dir==='k'||x.dir==='l'),kurz=sg.filter(x=>x.dev<0).length,lang=sg.filter(x=>x.dev>0).length;
+ const sg=all.filter(x=>x.a!=null||x.dir==='k'||x.dir==='l'),kurz=sg.filter(x=>x.dev<0).length,lang=sg.filter(x=>x.dev>0).length,used=z.rows.filter(r=>r.x.length);
  return`<p class="mut" style="margin:0 0 6px">Ø Abweichung ${ad(all)}${sg.length?` · ${kurz}× zu kurz, ${lang}× zu lang`:''}</p>
- <div class="scroll" style="margin-bottom:10px"><table class="lb"><thead><tr><th style="text-align:left">Abstand</th><th>Ø Abweichung</th><th>Punkte</th></tr></thead><tbody>${z.rows.map(r=>`<tr><td style="text-align:left">${r.lab}</td><td>${ad(r.x)}</td><td>${r.v.reduce((a,b)=>a+b,0)} / ${5*r.v.length}</td></tr>`).join('')}</tbody></table></div>`}
-function vWSetup(){const w=wCfg(),N=w.dist.length*w.n;
- return top(`<button data-go="range">Zurück</button>`)+`<main class="wrap"><h1>Wedge Challenge</h1><p class="mut">Stell ein, auf welche Abstände du spielst und wie viele Bälle pro Abstand.</p>
- <h2>Abstände</h2><div class="chips">${w.dist.map((m,i)=>`<button class="chip" data-a="wrm" data-v="${i}" aria-label="${m} m entfernen">${m} m ✕</button>`).join('')}</div>
- <div class="row" style="margin-top:10px;flex-wrap:nowrap"><input id="wadd" data-ui="wadd" type="text" inputmode="numeric" autocomplete="off" value="${esc(UI.wadd||'')}" placeholder="Abstand in m"><button class="btn" data-a="wadd">Hinzufügen</button></div>
- <p id="wserr" class="fine" style="color:var(--r)"></p>
- <div class="row"><button class="btn" data-a="wpre" data-v="10">30 bis 130 m in 10er-Schritten</button><button class="btn" data-a="wpre" data-v="20">30 bis 130 m in 20er-Schritten</button></div>
- <h2>Bälle pro Abstand</h2><div class="chips">${[1,2,3,4,5,6,8,10].map(n=>`<button class="chip" data-a="wn" data-v="${n}" aria-pressed="${w.n===n}">${n}</button>`).join('')}</div>
- <h2>Eingabe</h2><div class="chips"><button class="chip" data-a="wmd" data-v="d" aria-pressed="${w.mode==='d'}">Geflogene Distanz</button><button class="chip" data-a="wmd" data-v="a" aria-pressed="${w.mode==='a'}">Abweichung vom Ziel</button></div>
- <p class="fine">Das kannst du auch während des Spiels bei jedem Ball umstellen.</p>
- <div class="box"><b>${w.dist.length} Abstände × ${w.n} ${w.n===1?'Ball':'Bälle'} = ${N} Bälle</b><div class="mut">Höchstens ${5*N} Punkte</div>
- <p class="fine">${RG.wedge.rules}</p></div>
- <button class="btn p big" data-a="wgo"${w.dist.length?'':' disabled'}>Starten</button></main>`}
-function wSet(o){S.prof.wedge=Object.assign(wCfg(),o);S.prof.upd=Date.now();saveLocal();queue('profil');render()}
-function wStart(cfg){const s={id:'g'+Date.now().toString(36),game:'wedge',date:today(),cfg:{dist:cfg.dist.slice(),n:cfg.n},sh:[],fin:false,name:S.prof.name||'',v:2};
- s.score=0;s.max=rgState(s).max;S.range[s.id]=s;S.rcur=s.id;UI.rg='wedge';UI.wi='';UI.wd=null;UI.wm=cfg.mode||wCfg().mode;save(s);LASTV=null;location.hash='#rspiel';if(location.hash==='#rspiel')render()}
-function wOk(t){const s=S.range[S.rcur];if(!s||rgState(s).done)return;const v=parseFloat(String(UI.wi||'').replace(',','.')),m=UI.wm||wCfg().mode,e=$('#werr');
+ <div class="scroll" style="margin-bottom:10px"><table class="lb"><thead><tr><th style="text-align:left">Abstand</th><th>Ø Abweichung</th><th>Punkte</th></tr></thead><tbody>${used.map(r=>`<tr><td style="text-align:left">${r.lab}</td><td>${ad(r.x)}</td><td>${r.v.reduce((a,b)=>a+b,0)}</td></tr>`).join('')}</tbody></table></div>`}
+function wOk(t){const s=S.range[S.rcur];if(!s||!s.cfg||rgState(s).done)return;const v=parseFloat(String(UI.wi||'').replace(',','.')),m=UI.wm||'d',e=$('#werr');
  if(isNaN(v)||v<0||v>400){if(e)e.textContent='Bitte eine Zahl in Metern eintragen.';return}
- let x;if(m==='d')x={t,a:v,dev:v-t};else x={t,a:null,dev:UI.wd==='k'?-v:v,dir:UI.wd||null};x.p=wPts(x.dev,t);
+ let x;if(m==='d')x={t,a:v,dev:v-t};else x={t,a:null,dev:UI.wd==='k'?-v:v,dir:UI.wd||null};x.p=wPts(x.dev,t);if(RG[s.game].ladder&&x.p<3)x.p=0;
  s.sh.push(x);UI.wi='';UI.wd=null;const z=rgState(s);s.fin=z.done;s.score=z.pts;s.max=z.max;save(s);render();const i=$('#wi');if(i&&!z.done)i.focus()}
 
 /* ===== Dialog ===== */
@@ -607,19 +623,12 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g
  if(a==='del'){const x=S.rounds[v];return ask(`Runde vom ${dDE(x.date)} (${rTitle(x)}) wirklich löschen?`,()=>{delete S.rounds[v];if(S.cur===v)S.cur=null;S.gone[v]=Date.now();if(x.live&&FB)FB.live.del(x.live).catch(()=>{});saveLocal();queue(v);render()},'Löschen')}
  if(a==='met'){UI.met=v;return render()}
  if(a==='rf'){UI.rg=v;return render()}
- if(a==='rgo'&&v==='wedge'){LASTV=null;location.hash='#wsetup';return}
- if(a==='wre'){const s0=S.range[S.rcur];return wStart(s0&&s0.cfg?Object.assign({},s0.cfg,{mode:UI.wm}):wCfg())}
- if(a==='wgo')return wStart(wCfg());
- if(a==='wn')return wSet({n:+v});
- if(a==='wmd')return wSet({mode:v});
- if(a==='wpre')return wSet({dist:v==='10'?[30,40,50,60,70,80,90,100,110,120,130]:[30,50,70,90,110,130]});
- if(a==='wrm'){const d=wCfg().dist.slice();d.splice(+v,1);return wSet({dist:d})}
- if(a==='wadd'){const m=Math.round(parseFloat(String(UI.wadd||'').replace(',','.')));if(!(m>=5&&m<=250)){$('#wserr').textContent='Bitte einen Abstand zwischen 5 und 250 m eintragen.';return}
-  const d=wCfg().dist.filter(x=>x!==m);d.push(m);d.sort((a,b)=>a-b);UI.wadd='';return wSet({dist:d})}
+ if(a==='rgo'){UI.sg=v;LASTV=null;location.hash='#rsetup';if(location.hash==='#rsetup')render();return}
+ if(a==='rset'){const f=b.dataset.f;return rSet(UI.sg,{[f]:/^(step|count|n)$/.test(f)?+v:v})}
+ if(a==='rstart')return rStart(v);
  if(a==='wm'){UI.wm=v;UI.wd=null;return render()}
  if(a==='wd'){UI.wd=UI.wd===v?null:v;return render()}
  if(a==='wok')return wOk(+v);
- if(a==='rgo'){const s={id:'g'+Date.now().toString(36),game:v,date:today(),sh:[],fin:false,name:S.prof.name||'',v:1};const z=rgState(s);s.score=0;s.max=z.max;S.range[s.id]=s;S.rcur=s.id;UI.rg=v;save(s);LASTV=null;location.hash='#rspiel';if(location.hash==='#rspiel')render();return}
  if(a==='rcont'){S.rcur=v;UI.wi='';UI.wd=null;saveLocal();location.hash='#rspiel';return}
  if(a==='rdel'){const x=S.range[v];return ask(`${RG[x.game].n} vom ${dDE(x.date)} wirklich löschen?`,()=>{delete S.range[v];if(S.rcur===v)S.rcur=null;S.gone[v]=Date.now();saveLocal();queue(v);render()},'Löschen')}
  if(a==='rsh'||a==='rund'){const s=S.range[S.rcur];if(!s)return;s.sh=s.sh||[];if(a==='rsh'){if(rgState(s).done)return;s.sh.push(+v)}else s.sh.pop();
@@ -651,8 +660,8 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(d.ui){UI[d
   if(d.k==='team'||d.k==='tee'||d.f==='date')return;if(!d.ov&&d.f!=='allow'){const pv=$('#pv');if(pv)pv.innerHTML=preview(DRAFT)}return}
  if(d.pf){S.prof[d.pf]=t.value;S.prof.upd=Date.now();saveLocal();queue('profil');return}
  if(d.sf){const r=R();if(!r)return;const i=r.at||0,st=((r.st[UI.se]=r.st[UI.se]||[])[i]=r.st[UI.se][i]||{});st[d.sf]=t.value===''?null:Math.max(0,parseInt(t.value)||0);save(r)}});
-document.addEventListener('change',e=>{const d=e.target.dataset;if(DRAFT&&(d.ov||d.f==='allow'||d.k==='tee'||d.k==='team')){const pv=$('#pv');if(d.k==='team')return render();if(pv)pv.innerHTML=preview(DRAFT)}});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='wi'){e.preventDefault();const b=$('[data-a=wok]');if(b)b.click();return}if(e.key==='Enter'&&e.target.id==='wadd'){e.preventDefault();$('[data-a=wadd]').click();return}
+document.addEventListener('change',e=>{const d=e.target.dataset;if(d.rs){let n=parseInt(String(e.target.value).replace(/\D/g,''));if(!(n>=5))n=5;if(n>400)n=400;return rSet(UI.sg,{[d.rs]:n})}if(DRAFT&&(d.ov||d.f==='allow'||d.k==='tee'||d.k==='team')){const pv=$('#pv');if(d.k==='team')return render();if(pv)pv.innerHTML=preview(DRAFT)}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='wi'){e.preventDefault();const b=$('[data-a=wok]');if(b)b.click();return}if(e.key==='Enter'&&e.target.dataset.rs){e.target.blur();return}
  if((location.hash==='#loch')&&!/INPUT|SELECT/.test(e.target.tagName)){const r=R();if(!r)return;if(e.key==='ArrowRight'){r.at=Math.min(r.holes.length-1,(r.at||0)+1);render()}if(e.key==='ArrowLeft'){r.at=Math.max(0,(r.at||0)-1);render()}}});
 window.addEventListener('hashchange',render);
 window.addEventListener('offline',()=>{if(COL&&FB)setSync(3)});window.addEventListener('online',()=>{if(COL&&FB)setSync(PEND?2:1)});

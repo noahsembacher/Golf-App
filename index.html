@@ -136,6 +136,7 @@ const F={
  green:{n:'Greensome',d:'beide abschlagen, dann abwechselnd',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  chap:{n:'Chapman',d:'Ballwechsel nach dem Abschlag',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  skins:{n:'Skins',d:'Lochgewinn mit Übertrag',ball:'ind',modes:{skins:100},min:2,max:4}};
+const VER='Version 5 · GIR-Auswahl';
 const MODE={stroke:'Zählspiel',stable:'Stableford',match:'Matchplay',skins:'Skins'};
 
 /* ===== Hilfen ===== */
@@ -271,7 +272,7 @@ function vStart(){const rs=Object.values(S.rounds).sort((a,b)=>(b.date+b.id).loc
  ${rs.length?rs.map(r=>{const C=ctx(r),e=C.sides[0],t=tot(r,C,e);return`<div class="rl"><div class="d"><b>${esc(rTitle(r))}</b><span class="mut">${rLine(r)}</span><br><span class="fine">${t.thru} Loch gespielt${t.thru?' · '+esc(liveTxt(r,C)):''}</span></div><button class="btn" data-a="open" data-v="${esc(r.id)}">Öffnen</button><button class="x" aria-label="Runde löschen" data-a="del" data-v="${esc(r.id)}">✕</button></div>`}).join(''):'<p class="mut">Noch keine Runde gespeichert. Starte oben deine erste.</p>'}
  <p style="margin-top:18px"><button class="btn" data-go="verlauf">Verlauf und Statistik</button></p>
  <p class="fine"><span class="pill" id="sync">${esc(SYNC)}</span></p>
- <p class="fine">Private, inoffizielle App. Platzdaten von der gedruckten Scorekarte übernommen.</p></main>`}
+ <p class="fine">Private, inoffizielle App. Platzdaten von der gedruckten Scorekarte übernommen.</p><p class="fine">${VER}</p></main>`}
 
 function newDraft(){const p=S.prof;return{fmt:'zaehl',mode:'stroke',holes:'18',date:today(),allow:null,ov:{},players:[{name:p.name||'Ich',hi:p.hi??'',tee:p.tee||'hs',team:'A'}]}}
 function draftRound(d){const holes=d.holes==='18'?H.map(h=>h.n):d.holes==='f'?[1,2,3,4,5,6,7,8,9]:[10,11,12,13,14,15,16,17,18];return{fmt:d.fmt,mode:d.mode,holes,date:d.date,allow:d.allow,ov:d.ov,players:d.players,sc:{},st:{}}}
@@ -421,7 +422,7 @@ function vProf(){const p=S.prof;return top(`<button data-go="start">Zurück</but
  <h2>Platzdaten</h2><div class="scroll"><table class="lb"><thead><tr><th>Abschlag</th><th>Farbe</th><th>Länge</th><th>CR</th><th>Slope</th></tr></thead><tbody>${Object.values(TEES).map(t=>`<tr><td style="text-align:left">${t.name}</td><td style="text-align:left">${t.c}</td><td>${t.len.reduce((a,b)=>a+b,0)} m</td><td>${String(t.cr).replace('.',',')}</td><td>${t.sl}</td></tr>`).join('')}</tbody></table></div>
  <h2>Daten</h2><p><span class="pill" id="sync">${esc(SYNC)}</span></p>
  <button class="btn" data-a="copy">Alle Runden als Text kopieren</button> <span id="cpm" class="fine"></span>
- <p class="fine">Die Sicherung brauchen wir später beim Umzug auf die eigene App mit Anmeldung.</p></main>`}
+ <p class="fine">${VER}</p><p class="fine">Die Sicherung brauchen wir später beim Umzug auf die eigene App mit Anmeldung.</p></main>`}
 
 /* ===== Dialog ===== */
 function ask(msg,ok,yes){$('#modal').innerHTML=`<div class="modal"><div class="box" role="dialog" aria-modal="true"><p>${esc(msg)}</p><div class="row"><span class="sp"></span><button class="btn" data-m="0">Abbrechen</button><button class="btn p" data-m="1">${esc(yes)}</button></div></div></div>`;
@@ -465,6 +466,6 @@ document.addEventListener('change',e=>{const d=e.target.dataset;if(DRAFT&&(d.ov|
 document.addEventListener('keydown',e=>{if((location.hash==='#loch')&&!/INPUT|SELECT/.test(e.target.tagName)){const r=R();if(!r)return;if(e.key==='ArrowRight'){r.at=Math.min(r.holes.length-1,(r.at||0)+1);render()}if(e.key==='ArrowLeft'){r.at=Math.max(0,(r.at||0)-1);render()}}});
 window.addEventListener('hashchange',render);
 render();connect();
-try{if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+try{if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(g=>{g.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)g.update()})}).catch(()=>{})}}catch(e){}
 }
 </script></body></html>

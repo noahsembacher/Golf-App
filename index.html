@@ -16,7 +16,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f3f5f8,#0e1722);--card:light-dark(#fff,#16212f);--ink:light-dark(#16212c,#e9eef4);--mut:light-dark(#5b6878,#9aa8b8);--line:light-dark(#d5dbe3,#2a3747);--y:#f6e500;--yi:#1b2a3a;--b:#2f6eb5;--bd:#245a96;--r:#e2414b;--ok:#2f8f4e}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;padding-bottom:84px}
+html{overflow-anchor:none}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;padding-bottom:84px}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 *{-webkit-tap-highlight-color:transparent}
@@ -74,18 +74,18 @@ table{border-collapse:collapse;width:100%}
 .strip button.yy{border-bottom:4px solid var(--y)}.strip button.bb{border-bottom:4px solid var(--b)}
 .ent{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:12px;border-top:1px solid var(--line)}
 .ent .nm{font-weight:700;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ent .info{font-size:14px;color:var(--mut)}
+.ent .info{font-size:14px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stp{display:flex;align-items:center;gap:6px}
 .stp button{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:26px;font-weight:600;line-height:1}
-.stp output{min-width:46px;text-align:center;font-size:34px;font-weight:800}
+.stp output{min-width:54px;font-variant-numeric:tabular-nums;text-align:center;font-size:34px;font-weight:800}
 .stp.s button{width:44px;height:44px;font-size:22px}.stp.s output{font-size:24px;min-width:34px}
-.xb[aria-pressed=true]{background:var(--r);color:#fff;border-color:var(--r)}.xb{font-size:13px!important;width:auto!important;border-radius:22px!important;padding:0 10px}
+.xb[aria-pressed=true]{background:var(--r);color:#fff;border-color:var(--r)}.xb{font-size:13px!important;width:88px!important;border-radius:22px!important;padding:0 10px}
 .st{padding:12px;border-top:1px solid var(--line)}
 .st h3{margin:0 0 8px;font-size:17px}
 .st .lab{font-size:14px;color:var(--mut);margin:12px 0 6px}
 .pen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
 .pen div{font-size:13px;color:var(--mut)}
-.live{margin:10px 0;padding:10px 14px;border-radius:12px;background:light-dark(#eaf1fa,#1a2c44);font-weight:600}
+.live{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:10px 0;padding:10px 14px;border-radius:12px;background:light-dark(#eaf1fa,#1a2c44);font-weight:600}
 .tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
 .tabs button{flex:1;min-height:60px;border:0;background:none;font-size:14px;font-weight:600;color:var(--mut)}
 .tabs button[aria-current=true]{color:var(--b);box-shadow:inset 0 3px 0 var(--b)}
@@ -238,10 +238,22 @@ function render(){const v=(location.hash||'#start').slice(1);const r=S.rounds[S.
  const need=['loch','karte','stand','auswertung'].includes(v);
  if(need&&!r){location.hash='#start';return}
  const V={start:vStart,neu:vNew,loch:vHole,karte:vCard,stand:vStand,auswertung:vEval,verlauf:vHist,profil:vProf}[v]||vStart;
- const y=window.scrollY,sx=($('.strip')||{}).scrollLeft||0,same=v===LASTV;LASTV=v;
- $('#app').innerHTML=V(r)+(need?tabs(v):'');if(v==='verlauf')drawChart();
- const st=$('.strip');if(st){st.scrollLeft=sx;const c=st.querySelector('[aria-current=true]');if(c&&(c.offsetLeft<st.scrollLeft||c.offsetLeft+c.offsetWidth>st.scrollLeft+st.clientWidth))st.scrollLeft=c.offsetLeft-st.clientWidth/2}
- window.scrollTo(0,same?y:0)}
+ const same=v===LASTV;LASTV=v;const tmp=document.createElement('div');tmp.innerHTML=V(r)+(need?tabs(v):'');
+ if(same)morph($('#app'),tmp);else{$('#app').replaceChildren(...tmp.childNodes);window.scrollTo(0,0)}
+ if(v==='verlauf')drawChart();
+ const st=$('.strip');if(st){const c=st.querySelector('[aria-current=true]');if(c&&(c.offsetLeft<st.scrollLeft||c.offsetLeft+c.offsetWidth>st.scrollLeft+st.clientWidth))st.scrollLeft=c.offsetLeft-st.clientWidth/2}}
+function morph(a,b){const an=a.childNodes,bn=[...b.childNodes];
+ for(let i=0;i<bn.length;i++){const x=an[i],y=bn[i];
+  if(!x){a.appendChild(y);continue}
+  if(x.nodeType!==y.nodeType||x.nodeName!==y.nodeName){a.replaceChild(y,x);continue}
+  if(x.nodeType!==1){if(x.nodeValue!==y.nodeValue)x.nodeValue=y.nodeValue;continue}
+  for(const at of [...x.attributes])if(!y.hasAttribute(at.name))x.removeAttribute(at.name);
+  for(const at of [...y.attributes])if(x.getAttribute(at.name)!==at.value)x.setAttribute(at.name,at.value);
+  if(x.tagName==='INPUT'){if(x!==document.activeElement&&x.value!==y.value)x.value=y.value;continue}
+  if(x.tagName==='SELECT'){morph(x,y);if(x!==document.activeElement)x.value=y.value;continue}
+  if(x.tagName==='svg')continue;
+  morph(x,y)}
+ while(an.length>bn.length)a.removeChild(a.lastChild)}
 let LASTV=null;
 const top=(t='')=>`<header class="top"><div class="brand"><i></i><div><small>GOLFCLUB</small><b>Gut Freiberg</b></div></div>${t}</header>`;
 function tabs(v){return`<nav class="tabs">${[['loch','Loch'],['karte','Scorekarte'],['stand','Stand'],['auswertung','Auswertung']].map(([k,l])=>`<button data-go="${k}" aria-current="${v===k}">${l}</button>`).join('')}</nav>`}
@@ -317,12 +329,12 @@ function statBox(r,C,i){const k=UI.se,st=((r.st[k]=r.st[k]||[])[i])||{},c=cell(r
  const cnt=(f,l)=>`<div><div class="stp s" style="justify-content:center"><button data-a="sn" data-f="${f}" data-v="-1" aria-label="${l} weniger">−</button><output>${st[f]||0}</output><button data-a="sn" data-f="${f}" data-v="1" aria-label="${l} mehr">+</button></div>${l}</div>`;
  return`<div class="st"><h3>Statistik</h3>${C.ents.length>1?`<div class="chips" style="margin-bottom:6px">${C.ents.map(e=>`<button class="chip" data-a="se" data-v="${e.k}" aria-pressed="${e.k===k}">${esc(e.name)}</button>`).join('')}</div>`:''}
  <div class="row"><div class="sp"><div class="lab">Putts</div><div class="stp s"><button data-a="pt" data-v="-1" aria-label="Ein Putt weniger">−</button><output>${st.p??'–'}</output><button data-a="pt" data-v="1" aria-label="Ein Putt mehr">+</button></div></div>
-  <div class="sp"><div class="lab">Grün in Regulation</div><b style="font-size:20px">${gir==null?'<span class="mut" style="font-size:15px">Schläge und Putts eintragen</span>':gir?'Ja':'Nein'}</b></div></div>
+  <div class="sp"><div class="lab">Grün in Regulation</div><b style="font-size:20px;display:block;min-height:30px;line-height:30px;white-space:nowrap">${gir==null?'<span class="mut" style="font-size:15px">noch offen</span>':gir?'Ja':'Nein'}</b></div></div>
  ${par>3?`<div class="lab">Abschlag</div><div class="chips">${ch('d','l','Links')}${ch('d','fw','Fairway')}${ch('d','r','Rechts')}</div>
   <div class="lab"><label for="dl">Drive-Länge in Metern</label></div><input id="dl" data-sf="dl" inputmode="numeric" value="${esc(st.dl??'')}" placeholder="optional" style="max-width:140px">`:''}
  <div class="lab">Strafschläge</div><div class="pen">${cnt('ob','Out')}${cnt('ws','Wasser')}${cnt('un','Unspielbar')}</div>
  <div class="lab">Bunker</div><div class="chips">${ch('bk','','Kein')}${ch('bk','fb','Fairwaybunker')}${ch('bk','gb','Grünbunker')}</div>
- ${gir!==true?`<div class="lab">Up and Down${st.bk==='gb'?' aus dem Bunker (Sand Save)':''}</div><div class="chips">${ch('ud',true,'Geschafft')}${ch('ud',false,'Nicht geschafft')}</div>`:''}</div>`}
+ <div class="lab">Up and Down${st.bk==='gb'?' aus dem Bunker (Sand Save)':''}${gir===true?' (nur wenn Grün verfehlt)':''}</div><div class="chips"${gir===true?' style="opacity:.45"':''}>${ch('ud',true,'Geschafft')}${ch('ud',false,'Nicht geschafft')}</div></div>`}
 
 function mark(g,par){if(g==null)return'';if(g===0)return'X';const d=g-par;return`<span class="mk ${d<=-2?'b2':d===-1?'b1':d===1?'o1':d>=2?'o2':''}">${g}</span>`}
 function vCard(r){const C=ctx(r);const half=(from,to,cls,lab)=>{const idx=[];for(let i=0;i<C.N;i++){const n=C.hs[i];if(n>=from&&n<=to)idx.push(i)}if(!idx.length)return'';
@@ -432,7 +444,7 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g
  if(a==='met'){UI.met=v;return render()}
  if(a==='copy'){const t=JSON.stringify({profil:S.prof,runden:S.rounds});(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$('#cpm').textContent='Kopiert.',()=>$('#cpm').textContent='Kopieren nicht möglich.');return}
  if(!r)return;const C=ctx(r),i=Math.min(r.at||0,C.N-1);
- if(a==='hole'){r.at=Math.max(0,Math.min(C.N-1,+v));saveLocal();if(!b.closest('.strip'))LASTV=null;return render()}
+ if(a==='hole'){r.at=Math.max(0,Math.min(C.N-1,+v));saveLocal();if(!b.closest('.strip')){LASTV=null}return render()}
  if(a==='se'){UI.se=v;return render()}
  if(a==='fin'){r.fin=true;save(r);location.hash='#auswertung';return}
  if(a==='sc'){const k=b.dataset.k,arr=r.sc[k]=r.sc[k]||[],g=arr[i],par=H[C.hs[i]-1].par,d=+v;

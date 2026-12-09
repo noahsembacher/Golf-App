@@ -23,6 +23,44 @@ service cloud.firestore {
         && request.resource.data.j is string && request.resource.data.j.size() < 300000;
       allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
     }
+    // Freunde: Zusammenfassung pro Person (Runden, Statistik, Range-Ergebnisse).
+    // Lesen darf man selbst und jede Person, die in pub/<uid>/fr steht.
+    match /pub/{uid} {
+      allow read: if request.auth != null && (request.auth.uid == uid
+        || exists(/databases/$(database)/documents/pub/$(uid)/fr/$(request.auth.uid)));
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'j', 'upd'])
+        && request.resource.data.name is string && request.resource.data.name.size() < 80
+        && request.resource.data.j is string && request.resource.data.j.size() < 400000
+        && request.resource.data.upd is number;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      // Freundesliste: pub/<uid>/fr/<freund>. Eintragen darf die Person selbst,
+      // oder der Freund mit einem gültigen Einladungscode, den <uid> erstellt hat.
+      match /fr/{fid} {
+        allow read: if request.auth != null && (request.auth.uid == uid || request.auth.uid == fid);
+        allow create: if request.auth != null && uid != fid
+          && request.resource.data.keys().hasOnly(['at', 'code'])
+          && request.resource.data.at is number
+          && (request.auth.uid == uid
+            || (request.auth.uid == fid && request.resource.data.code is string
+              && get(/databases/$(database)/documents/inv/$(request.resource.data.code)).data.owner == uid));
+        allow delete: if request.auth != null && (request.auth.uid == uid || request.auth.uid == fid);
+      }
+    }
+    // Einladungen: wer den Code kennt, sieht den Namen der einladenden Person (keine Liste).
+    match /inv/{code} {
+      allow get: if request.auth != null && code.size() >= 10;
+      allow list: if false;
+      allow create: if request.auth != null && code.size() >= 10
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.keys().hasOnly(['owner', 'name', 'upd'])
+        && request.resource.data.name is string && request.resource.data.name.size() < 80;
+      allow update: if request.auth != null && resource.data.owner == request.auth.uid
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.keys().hasOnly(['owner', 'name', 'upd'])
+        && request.resource.data.name is string && request.resource.data.name.size() < 80;
+      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+    }
     // Alles andere ist gesperrt.
     match /{document=**} {
       allow read, write: if false;

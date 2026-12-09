@@ -4,7 +4,7 @@
 import {initializeApp} from 'firebase/app';
 import {getAuth,initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,browserPopupRedirectResolver,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,
  signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,updateProfile,signOut,connectAuthEmulator} from 'firebase/auth';
-import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,memoryLocalCache,doc,setDoc,deleteDoc,collection,onSnapshot,connectFirestoreEmulator} from 'firebase/firestore';
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,memoryLocalCache,doc,setDoc,getDoc,deleteDoc,collection,onSnapshot,connectFirestoreEmulator} from 'firebase/firestore';
 
 function start(cfg){
  const app=initializeApp(cfg);
@@ -26,5 +26,9 @@ function start(cfg){
   logout:()=>signOut(auth),
   userCol:uid=>col('users/'+uid+'/data'),
   live:{set:(code,o)=>setDoc(doc(db,'live',code),o),del:code=>deleteDoc(doc(db,'live',code)),
-   watch:(code,cb,err)=>onSnapshot(doc(db,'live',code),s=>cb(s.exists()?s.data():null),err)}}}
+   watch:(code,cb,err)=>onSnapshot(doc(db,'live',code),s=>cb(s.exists()?s.data():null),err)},
+  // Freunde: beliebige Dokumente/Sammlungen per Pfad (Regeln in firestore.rules entscheiden, was erlaubt ist)
+  d:path=>({set:o=>setDoc(doc(db,path),o),get:()=>getDoc(doc(db,path)).then(s=>s.exists()?s.data():null),del:()=>deleteDoc(doc(db,path)),
+   watch:(cb,err)=>onSnapshot(doc(db,path),s=>cb(s.exists()?s.data():null,s.metadata.fromCache),err)}),
+  c:path=>({listen:(cb,err)=>onSnapshot(collection(db,path),s=>cb(s.docs.map(d=>({id:d.id,...d.data()}))),err)})}}
 window.GFB={start};

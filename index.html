@@ -166,12 +166,17 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--b);box-s
 .tabs button svg{width:26px;height:26px;padding:2px 14px;box-sizing:content-box;border-radius:14px;transition:background-color .15s}
 .tabs button[aria-current=true]{color:var(--b);box-shadow:none}
 .tabs button[aria-current=true] svg{background:light-dark(#e3edf8,#1d3350)}
-@media(max-width:400px){.tabs button{font-size:11px}.tabs button svg{padding:2px 10px}}
+@media(max-width:400px){.tabs button{font-size:11px}.tabs button svg{padding:2px 8px}}
 @media(min-width:760px){.tabs{left:50%;right:auto;transform:translateX(-50%);width:560px;bottom:12px;border:1px solid var(--line);border-radius:22px;box-shadow:var(--sh);padding-bottom:0}}
 main.wrap{animation:vin .2s ease-out}
 .rl{cursor:pointer;transition:background-color .15s}.rl:active{background:light-dark(#f1f4f8,#1b2735)}.rl .chev{color:var(--mut);flex:none}.rl .x{border:0;background:none;color:var(--mut)}
 @keyframes vin{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){main.wrap{animation:none}}
+/* ===== Freunde ===== */
+.rk{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.rk:last-child{border-bottom:0}.rk .sp b{display:block}.rk .pos{width:28px;font-weight:800;color:var(--mut);font-variant-numeric:tabular-nums}.rk .val{font-size:20px;font-variant-numeric:tabular-nums}.rk.me .pos,.rk.me .val{color:var(--b)}
+.av{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-content:center;font-weight:800;font-size:19px;color:#fff;background:radial-gradient(120% 140% at 0% 0%,#2a9d63 0%,#167446 45%,#0b4129 100%)}
+.lb.cmp td:first-child,.lb.cmp th:first-child{text-align:left;white-space:normal}.lb.cmp td:nth-child(2),.lb.cmp th:nth-child(2){text-align:right}
+details.box summary{cursor:pointer;min-height:28px}
 </style></head><body>
 <div id="app"><div class="wrap"><p>Scorekarte wird geladen …</p></div></div>
 <div id="modal"></div>
@@ -199,7 +204,7 @@ const F={
  green:{n:'Greensome',d:'beide abschlagen, dann abwechselnd',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  chap:{n:'Chapman',d:'Ballwechsel nach dem Abschlag',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  skins:{n:'Skins',d:'Lochgewinn mit Übertrag',ball:'ind',modes:{skins:100},min:2,max:4}};
-const VER='Version 11 · App-Look';
+const VER='Version 12 · Freunde';
 const MODE={stroke:'Zählspiel',stable:'Stableford',match:'Matchplay',skins:'Skins'};
 
 /* ===== Hilfen ===== */
@@ -218,7 +223,7 @@ let S=EMPTY(),UI={se:null,met:'g'},DRAFT=null,COL=null,FB=null,ACC={on:false,use
 const LIVECODE=new URLSearchParams(location.search).get('live');
 try{const j=JSON.parse(localStorage.getItem('gf-score-v1')||'null');if(j){S=Object.assign(S,j);if(Array.isArray(S.del)){S.del.forEach(id=>S.gone[id]=S.gone[id]||1);delete S.del}}}catch(e){}
 S.range=S.range||{};for(const id in S.rounds)if(id[0]==='g'){S.range[id]=S.rounds[id];delete S.rounds[id]}
-function saveLocal(){try{localStorage.setItem('gf-score-v1',JSON.stringify(S))}catch(e){}}
+function saveLocal(){try{localStorage.setItem('gf-score-v1',JSON.stringify(S))}catch(e){}try{pubPush()}catch(e){}}
 /* Online speichern: jedes Dokument {j: JSON-Text, upd: Zeitstempel}. Gelöschte Runden bleiben als Grabstein {del:1}, damit andere Geräte sie nicht wieder hochladen. */
 const busy={},dirty={},tmr={};let PEND=0;
 function body(id){if(id==='profil')return Object.assign({id},S.prof);if(S.rounds[id])return S.rounds[id];if(S.range[id])return S.range[id];return{id,del:1,upd:S.gone[id]||Date.now()}}
@@ -254,15 +259,15 @@ function loadFB(){return new Promise((ok,no)=>{if(window.GFB)return ok();const s
 async function connectFB(){const cfg=window.FB_CONFIG;if(!cfg||!cfg.apiKey)return;
  try{await loadFB();FB=window.GFB.start(cfg)}catch(e){setSync('Offline: auf diesem Gerät gespeichert');return}
  ACC.on=true;if(LIVECODE)watchLive();
- FB.onAuth(u=>{if(UNSUB){UNSUB();UNSUB=null}COL=null;ACC.user=u;ACC.busy=false;
+ FB.onAuth(u=>{if(UNSUB){UNSUB();UNSUB=null}COL=null;frStop();ACC.user=u;ACC.busy=false;
   if(!u){setSync('Nicht angemeldet: nur auf diesem Gerät gespeichert');render();return}
   if(S.owner&&S.owner!==u.uid)S=EMPTY();
   S.owner=u.uid;if(!S.prof.name&&u.displayName){S.prof.name=u.displayName.split(' ')[0];S.prof.upd=Date.now()}saveLocal();
   if(LIVECODE){render();return}
   COL=FB.userCol(u.uid);setSync(2);let first=true;
-  UNSUB=COL.listen(s=>{const full=!s.fromCache;const ch=merge(s.docs,full&&first);if(full)first=false;
+  UNSUB=COL.listen(s=>{const full=!s.fromCache;const ch=merge(s.docs,full&&first);if(full){if(first){FR.ok=true;pubPush(true);if(LASTV==='freunde')render()}first=false}
    if(!PEND)setSync(s.fromCache?3:s.pending?2:1);if(ch)render()},()=>setSync(0));
-  render()})}
+  frStart(u.uid);render()})}
 function watchLive(){FB.live.watch(LIVECODE,d=>{let r=null;try{r=d&&JSON.parse(d.j)}catch(e){}LIVE={r,at:Date.now(),missing:!d};render()},()=>{LIVE={r:null,err:1};render()})}
 const AERR={'auth/invalid-credential':'E-Mail oder Passwort stimmt nicht.','auth/wrong-password':'E-Mail oder Passwort stimmt nicht.','auth/user-not-found':'Zu dieser E-Mail gibt es noch kein Konto. Tipp auf „Neues Konto erstellen“.',
  'auth/email-already-in-use':'Mit dieser E-Mail gibt es schon ein Konto. Tipp auf „Anmelden“.','auth/weak-password':'Das Passwort braucht mindestens 6 Zeichen.','auth/invalid-email':'Die E-Mail-Adresse sieht nicht richtig aus.',
@@ -343,8 +348,8 @@ function render(){if(LIVECODE){const tmp=document.createElement('div');tmp.inner
  if(need&&!r){location.hash='#start';return}
  if(v==='rsetup'&&!RG[UI.sg]){location.hash='#range';return}
  if(v==='rspiel'&&!(S.range[S.rcur]&&RG[S.range[S.rcur].game])){location.hash='#range';return}
- const V={gps:vGps,start:vStart,neu:vNew,loch:vHole,karte:vCard,stand:vStand,auswertung:vEval,verlauf:vHist,profil:vProf,range:vRange,rspiel:vRPlay,rsetup:vRSetup}[v]||vStart;
- const same=v===LASTV;LASTV=v;const tmp=document.createElement('div');const rt=need||(v==='gps'&&UI.gfr&&r&&!r.fin);tmp.innerHTML=V(r)+(rt?tabs(v,1):['start','gps','range','profil','verlauf','neu'].includes(v)?tabs(v,0):'');
+ const V={gps:vGps,start:vStart,neu:vNew,loch:vHole,karte:vCard,stand:vStand,auswertung:vEval,verlauf:vHist,profil:vProf,range:vRange,rspiel:vRPlay,rsetup:vRSetup,freunde:vFriends,freund:vFriend}[v]||vStart;
+ const same=v===LASTV;LASTV=v;const tmp=document.createElement('div');const rt=need||(v==='gps'&&UI.gfr&&r&&!r.fin);tmp.innerHTML=V(r)+(rt?tabs(v,1):['start','gps','range','profil','verlauf','neu','freunde','freund'].includes(v)?tabs(v,0):'');
  if(same)morph($('#app'),tmp);else{$('#app').replaceChildren(...tmp.childNodes);window.scrollTo(0,0)}
  if(v==='verlauf')drawChart();
  const st=$('.strip');if(st){const c=st.querySelector('[aria-current=true]');if(c&&(c.offsetLeft<st.scrollLeft||c.offsetLeft+c.offsetWidth>st.scrollLeft+st.clientWidth))st.scrollLeft=c.offsetLeft-st.clientWidth/2}
@@ -375,14 +380,15 @@ const top=(t='')=>{let L='',Rt=t,m=t.match(/^<button data-go="(\w+)">(Zurück|Ru
 /* Tab-Leiste: in der Runde die Rundenansichten, sonst die App-Bereiche */
 function tabs(v,round){const r=S.rounds[S.cur],run=r&&!r.fin;
  const T=round?[['loch','Loch','flag'],['gps','GPS','gps'],['karte','Karte','card'],['stand','Stand','trophy'],['auswertung','Auswertung','hist']]
-  :[['start','Start','home'],[run?'loch':'neu','Runde','flag'],['gps','GPS','gps'],['range','Range','range'],['profil','Profil','prof']];
- return`<nav class="tabs${round?'':' app'}">${T.map(([k,l,i])=>`<button ${k==='neu'?'data-a="new"':'data-go="'+k+'"'} aria-current="${v===k||(!round&&k==='start'&&v==='verlauf')}">${ico(i)}<span>${l}</span></button>`).join('')}</nav>`}
+  :[['start','Start','home'],[run?'loch':'neu','Runde','flag'],['gps','GPS','gps'],['range','Range','range'],['freunde','Freunde','fr'],['profil','Profil','prof']];
+ return`<nav class="tabs${round?'':' app'}">${T.map(([k,l,i])=>`<button ${k==='neu'?'data-a="new"':'data-go="'+k+'"'} aria-current="${v===k||(!round&&k==='start'&&v==='verlauf')||(!round&&k==='freunde'&&v==='freund')}">${ico(i)}<span>${l}</span></button>`).join('')}</nav>`}
 function rTitle(r){const f=F[r.fmt];return f.n+(Object.keys(f.modes).length>1?' · '+MODE[r.mode]:'')}
 function rLine(r){const h=r.holes.length===18?'18 Loch':r.holes[0]===1?'Loch 1–9':'Loch 10–18';return`${dDE(r.date)} · ${h} · ${r.players.map(p=>esc(p.name)).join(', ')}`}
 
 const ICO={gps:'<path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/>',
  range:'<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 4a6 6 0 1 1 0 12 6 6 0 0 1 0-12zm0 3.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/>',
  hist:'<path d="M4 19h16v2H2V3h2v16zm3-3 4-5 3 3 5-7 1.6 1.2-6.4 9-3-3-2.6 3.4z"/>',
+ fr:'<path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm7.5 0a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM9 13c-3.5 0-7 1.8-7 4.5V20h14v-2.5C16 14.8 12.5 13 9 13zm7.5 0c-.6 0-1.2.1-1.8.2 1.4 1 2.3 2.4 2.3 4.3V20h5v-2.5c0-2.6-2.8-4.5-5.5-4.5z"/>',
  prof:'<path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-4.4 0-9 2.2-9 5v3h18v-3c0-2.8-4.6-5-9-5z"/>',
  home:'<path d="M12 3 2.5 11.2l1.3 1.5L5 11.7V20a1 1 0 0 0 1 1h4.5v-6h3v6H18a1 1 0 0 0 1-1v-8.3l1.2 1 1.3-1.5z"/>',
  flag:'<path d="M6 2h2v20H6z"/><path d="M9 3.2 20 8 9 12.8z"/>',
@@ -402,8 +408,8 @@ function vStart(){const rs=Object.values(S.rounds).sort((a,b)=>(b.date+b.id).loc
  <div class="hero"><div><b>${hx.est!=null?nr(hx.est):S.prof.hi?esc(S.prof.hi):'–'}</b><span>${hx.est!=null?'HCP geschätzt':'Handicap'}</span></div><div><b>${avg??'–'}</b><span>Ø Brutto${full.length?' (letzte '+full.length+')':''}</span></div><div><b>${rs.length}</b><span>${rs.length===1?'Runde':'Runden'}</span></div></div>
  ${curTxt?`<div class="box cur"><div class="row" style="flex-wrap:nowrap"><div class="sp"><b>Laufende Runde</b><div class="mut">${curTxt}</div></div><button class="btn y" data-go="loch">Weiter</button></div></div>`:''}
  <button class="btn p big" data-a="new">Neue Runde starten</button>
- <div class="qg">${tile('gps','gps','GPS-Karte',gc?gc+' von 18 Grüns':'Grüns einmessen')}${tile('range','range','Range Games',rgB.length?'Bestwert '+Math.max(...rgB)+' %':'Training')}${tile('verlauf','hist','Verlauf',hx.n?hx.n+' volle Runden':'Statistik')}${tile('profil','prof','Profil',ACC.user?'angemeldet':'Konto, Schläger')}</div>
- <h2>Deine Runden</h2>
+ <div class="qg">${tile('gps','gps','GPS-Karte',gc?gc+' von 18 Grüns':'Grüns einmessen')}${tile('range','range','Range Games',rgB.length?'Bestwert '+Math.max(...rgB)+' %':'Training')}${tile('verlauf','hist','Verlauf',hx.n?hx.n+' volle Runden':'Statistik')}${tile('freunde','fr','Freunde',ACC.user?(Object.keys(FR.ids).length?Object.keys(FR.ids).length+(Object.keys(FR.ids).length===1?' Freund':' Freunde'):'Einladen'):'Vergleichen')}</div>
+ ${frFeed()}<h2>Deine Runden</h2>
  ${rs.length?shown.map(r=>{const sc=rScore(r);return`<div class="rl" role="button" tabindex="0" data-a="open" data-v="${esc(r.id)}"><div class="sc1${r.fin?'':' run'}"><b>${sc.v}</b><span>${esc(String(sc.l))}</span></div><div class="d"><b>${esc(rTitle(r))}</b><span class="mut">${rLine(r)}</span>${r.fin?'':'<br><span class="fine">läuft noch</span>'}</div><svg class="chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg><button class="x" aria-label="Runde löschen" data-a="del" data-v="${esc(r.id)}">✕</button></div>`}).join('')+(rs.length>5?`<button class="btn" style="margin-top:10px" data-a="allr">${UI.allr?'Weniger anzeigen':'Alle '+rs.length+' Runden anzeigen'}</button>`:''):'<p class="mut">Noch keine Runde gespeichert. Starte oben deine erste.</p>'}
  <p class="fine" style="margin-top:22px"><span class="pill" id="sync">${esc(SYNC)}</span></p>
  <p class="fine">Private, inoffizielle App. Platzdaten von der gedruckten Scorekarte übernommen.</p><p class="fine">${VER}</p></main>`}
@@ -834,10 +840,149 @@ function wOk(t){const s=S.range[S.rcur];if(!s||!s.cfg||rgState(s).done)return;co
 function ask(msg,ok,yes){$('#modal').innerHTML=`<div class="modal"><div class="box" role="dialog" aria-modal="true"><p>${esc(msg)}</p><div class="row"><span class="sp"></span><button class="btn" data-m="0">Abbrechen</button><button class="btn p" data-m="1">${esc(yes)}</button></div></div></div>`;
  $('#modal').onclick=e=>{const b=e.target.closest('[data-m]');if(!b&&e.target.closest('.box'))return;$('#modal').innerHTML='';if(b&&b.dataset.m==='1')ok()}}
 
+/* ===== Freunde =====
+   pub/<uid> = {name, j: JSON-Zusammenfassung (Runden, Statistik, Range, Grünpunkte), upd}; lesen dürfen nur Freunde.
+   pub/<uid>/fr/<freund> = {at[,code]}: Freundesliste. Einladung über inv/<code> = {owner,name,upd}, Link ?f=<code>.
+   Annehmen schreibt beide Einträge: pub/<einlader>/fr/<ich> (mit Code) und pub/<ich>/fr/<einlader>. */
+const FR={ids:{},pub:{},w:{},un:null,me:null,last:'',tmr:null,pend:null,pinfo:null,msg:'',busy:false,invOk:false};
+try{const q=new URLSearchParams(location.search).get('f');if(q){localStorage.setItem('gf-inv',q.toLowerCase());history.replaceState(null,'',location.pathname+'#freunde')}FR.pend=localStorage.getItem('gf-inv')}catch(e){}
+const rcode=()=>[...crypto.getRandomValues(new Uint8Array(12))].map(x=>'abcdefghijkmnpqrstuvwxyz23456789'[x%32]).join('');
+const num=x=>typeof x==='number'&&isFinite(x)?x:null;
+const myName=()=>String(S.prof.name||(ACC.user&&ACC.user.displayName||'').split(' ')[0]||'Golfer').slice(0,40);
+function pubSum(){if(S.prof.share===false)return{v:1,hidden:1};
+ const rs=Object.values(S.rounds).filter(r=>F[r.fmt]).sort((a,b)=>(b.date+b.id).localeCompare(a.date+a.id)).slice(0,60).map(r=>{const C=ctx(r),t=tot(r,C,C.sides[0]),ind=C.f.ball==='ind',o=ind?evalE(r,C,'p0'):null,d=diffOf(r);
+  return{date:r.date,fmt:r.fmt,mode:r.mode,h:r.holes.length===18?18:r.holes[0]===1?1:10,fin:!!r.fin,n:t.thru,g:t.g,tp:t.tp,net:t.net,ntp:t.ntp,pts:t.pts,gp:t.gp,
+   txt:r.mode==='match'||r.mode==='skins'?liveTxt(r,C):'',np:r.players.length,pu:o&&o.ph?o.putts:null,ph:o?o.ph:0,fw:o?o.fw:0,fwN:o?o.fwN:0,gir:o?o.gir:0,girN:o?o.girN:0,d:d?d.d:null,live:!r.fin&&r.live?r.live:null}});
+ const rows=histRows(),all=rows.filter(x=>x.o.n===18),sum=k=>rows.reduce((a,x)=>a+x.o[k],0),hx=hcpHist();
+ const stb=Object.values(S.rounds).filter(r=>F[r.fmt]&&F[r.fmt].ball==='ind'&&r.holes.length===18&&r.mode==='stable').map(r=>{const C=ctx(r);return tot(r,C,C.sides[0])}).filter(t=>t.thru===18).map(t=>t.pts);
+ const rg={};for(const k in RG){const fs=rgFin(k);if(fs.length)rg[k]={n:fs.length,best:Math.max(...fs.map(s=>pc(rgState(s)))),last:fs.slice(-20).map(s=>{const z=rgState(s);return{date:s.date,p:pc(z),pts:z.pts,max:z.max}})}}
+ const hs=holeStats().map((a,j)=>a.n?Math.round((a.g/a.n-H[j].par)*100)/100:null);
+ return{v:1,hi:S.prof.hi||'',est:hx.est,nr:Object.keys(S.rounds).length,
+  st:{n18:all.length,avg:all.length?Math.round(all.reduce((a,x)=>a+x.o.g,0)/all.length*10)/10:null,best:all.length?Math.min(...all.map(x=>x.o.g)):null,
+   fw:sum('fw'),fwN:sum('fwN'),gir:sum('gir'),girN:sum('girN'),pu:sum('putts'),ph:sum('ph'),three:sum('three'),holes:sum('n'),stb:stb.length?Math.max(...stb):null},
+  rounds:rs,rg,hs,gr:S.prof.gr||{}}}
+function pubPush(now){clearTimeout(FR.tmr);if(!FB||!ACC.user||LIVECODE||!COL||!FR.ok)return;
+ FR.tmr=setTimeout(()=>{if(!ACC.user)return;let j;try{j=JSON.stringify(pubSum())}catch(e){return}const name=myName(),key=name+'|'+j;if(key===FR.last)return;FR.last=key;
+  FB.d('pub/'+ACC.user.uid).set({name,j,upd:Date.now()}).catch(()=>{FR.last=''})},now?50:6000)}
+function frStop(){if(FR.un){FR.un();FR.un=null}for(const k in FR.w)FR.w[k]();FR.w={};FR.ids={};FR.pub={};FR.me=null;FR.last='';FR.invOk=false;FR.pinfo=null;FR.ok=false}
+function frStart(uid){frStop();FR.me=uid;
+ FR.un=FB.c('pub/'+uid+'/fr').listen(list=>{const ids={};list.forEach(x=>ids[x.id]=x);FR.ids=ids;
+  for(const k in FR.w)if(!ids[k]){FR.w[k]();delete FR.w[k];delete FR.pub[k]}
+  for(const k in ids)if(!FR.w[k])frWatch(k);
+  frRender()},()=>{FR.err=1;frRender()});
+ if(FR.pend)frPendLoad()}
+/* Direkt nach dem Annehmen ist die Gegenseite evtl. noch nicht eingetragen: dann später nochmal versuchen. */
+function frWatch(k,n=0){FR.w[k]=FB.d('pub/'+k).watch((d,cache)=>{if(!d&&cache)return;let s=null;try{s=d&&JSON.parse(d.j)}catch(e){}FR.pub[k]={name:d&&typeof d.name==='string'?d.name:'',s:s&&typeof s==='object'?s:null,upd:d&&num(d.upd),miss:!d};frRender()},
+ ()=>{FR.pub[k]=Object.assign({},FR.pub[k],{err:1});frRender();if(n<6)setTimeout(()=>{if(FR.w[k]&&FR.ids[k]){FR.w[k]();frWatch(k,n+1)}},2000*(n+1))})}
+function frRender(){if(['freunde','freund','start'].includes((location.hash||'#start').slice(1)))render()}
+async function invEnsure(){if(!ACC.user||FR.invOk||!FR.ok)return;let c=S.prof.inv;if(!c||c.length<10){c=rcode();S.prof.inv=c;S.prof.upd=Date.now();saveLocal();queue('profil')}
+ FR.invOk=true;try{await FB.d('inv/'+c).set({owner:ACC.user.uid,name:myName(),upd:Date.now()})}catch(e){FR.invOk=false}}
+const invLink=()=>location.origin+location.pathname+'?f='+S.prof.inv;
+async function frPendLoad(){const c=FR.pend;if(!c||!ACC.user)return;FR.pinfo={load:1};frRender();
+ try{const d=c.length>=10&&/^[a-z0-9]+$/.test(c)?await FB.d('inv/'+c).get():null;FR.pinfo=d?{owner:d.owner,name:String(d.name||'Jemand')}:{bad:1}}catch(e){FR.pinfo={bad:1,net:!navigator.onLine}}frRender()}
+function frPendClear(){FR.pend=null;FR.pinfo=null;try{localStorage.removeItem('gf-inv')}catch(e){}}
+async function frAccept(){const p=FR.pinfo,me=ACC.user&&ACC.user.uid;if(!p||!p.owner||!me||p.owner===me)return;FR.busy=true;FR.msg='';render();
+ try{await FB.d('pub/'+p.owner+'/fr/'+me).set({at:Date.now(),code:FR.pend});await FB.d('pub/'+me+'/fr/'+p.owner).set({at:Date.now()});FR.msg='Du bist jetzt mit '+p.name+' befreundet.';frPendClear();pubPush(true)}
+ catch(e){FR.msg='Das hat nicht geklappt. '+(navigator.onLine?'Vielleicht ist der Link nicht mehr gültig.':'Keine Internetverbindung.')}
+ FR.busy=false;render()}
+function frDel(fid){const me=ACC.user&&ACC.user.uid;if(!me)return;FB.d('pub/'+me+'/fr/'+fid).del().catch(()=>{});FB.d('pub/'+fid+'/fr/'+me).del().catch(()=>{})}
+/* Werte für Vergleich und Rangliste, aus einer Zusammenfassung */
+const RK={hcp:{n:'Handicap',lo:1,f:s=>s.est??pHI(s.hi),fmt:v=>v<0?'+'+nr(-v):nr(v),sub:s=>s.est!=null?'geschätzt':'eingetragen'},
+ avg:{n:'Ø Brutto',lo:1,f:s=>s.st&&s.st.avg,fmt:v=>nr(v),sub:s=>s.st.n18+' volle Runden'},
+ best:{n:'Beste Runde',lo:1,f:s=>s.st&&s.st.best,fmt:v=>v,sub:()=>'18 Loch brutto'},
+ stb:{n:'Stableford',f:s=>s.st&&s.st.stb,fmt:v=>v+' P',sub:()=>'beste 18 Loch netto'},
+ wedge:{n:'Wedge',f:s=>s.rg&&s.rg.wedge&&s.rg.wedge.best,fmt:v=>v+' %',sub:s=>s.rg.wedge.n+'× gespielt'},
+ leiter:{n:'Leiter',f:s=>s.rg&&s.rg.leiter&&s.rg.leiter.best,fmt:v=>v+' %',sub:s=>s.rg.leiter.n+'× gespielt'},
+ allround:{n:'Allround',f:s=>s.rg&&s.rg.allround&&s.rg.allround.best,fmt:v=>v+' %',sub:s=>s.rg.allround.n+'× gespielt'}};
+const rkVal=(k,s)=>{try{const v=s&&!s.hidden?RK[k].f(s):null;return num(v)}catch(e){return null}};
+const pctN=(a,b)=>num(a)!=null&&num(b)?Math.round(a/b*100):null;
+const CMP=[['HCP',s=>rkVal('hcp',s),1,RK.hcp.fmt],['Ø Brutto (18 Loch)',s=>rkVal('avg',s),1,nr],['Beste Runde',s=>rkVal('best',s),1,v=>v],
+ ['Fairways',s=>s.st&&pctN(s.st.fw,s.st.fwN),0,v=>v+' %'],['Grün in Regulation',s=>s.st&&pctN(s.st.gir,s.st.girN),0,v=>v+' %'],
+ ['Ø Putts pro Loch',s=>s.st&&s.st.ph?Math.round(s.st.pu/s.st.ph*100)/100:null,1,nr],['3-Putts pro 18 Loch',s=>s.st&&s.st.ph?Math.round(s.st.three/s.st.ph*18*10)/10:null,1,nr],
+ ['Wedge Challenge',s=>rkVal('wedge',s),0,v=>v+' %'],['Distanz-Leiter',s=>rkVal('leiter',s),0,v=>v+' %'],['Allround',s=>rkVal('allround',s),0,v=>v+' %']];
+const ini=n=>esc(String(n||'?').trim().charAt(0).toUpperCase()||'?');
+function frList(){return Object.keys(FR.ids).map(id=>({id,p:FR.pub[id]||{load:1}})).sort((a,b)=>String(a.p.name||'').localeCompare(String(b.p.name||''),'de'))}
+function frRound(r){if(!r||!F[r.fmt])return null;const v=r.mode==='stable'?{v:num(r.pts),l:'Punkte'}:r.mode==='match'||r.mode==='skins'?{v:num(r.n),l:'Loch'}:{v:num(r.g)||'–',l:num(r.g)?sgn(num(r.tp)||0):'Schläge'};
+ const h=r.h===18?'18 Loch':r.h===1?'Loch 1–9':'Loch 10–18',x=[];if(num(r.pu)!=null)x.push(r.pu+' Putts');if(r.fwN)x.push('FW '+pct(r.fw,r.fwN));if(r.girN)x.push('GIR '+pct(r.gir,r.girN));
+ return{v,title:F[r.fmt].n+(Object.keys(F[r.fmt].modes).length>1&&MODE[r.mode]?' · '+MODE[r.mode]:''),line:dDE(r.date)+' · '+h+(r.np>1?' · '+r.np+' Spieler':''),x:x.join(' · '),txt:r.txt}}
+function frRoundsHtml(rs,max){return(rs||[]).slice(0,max).map(r=>{const q=frRound(r);if(!q)return'';return`<div class="rl"><div class="sc1${r.fin?'':' run'}"><b>${esc(q.v.v??'–')}</b><span>${esc(q.v.l)}</span></div><div class="d"><b>${esc(q.title)}</b><span class="mut">${esc(q.line)}</span>${q.txt?`<br><span class="fine">${esc(q.txt)}</span>`:''}${q.x?`<br><span class="fine">${esc(q.x)}</span>`:''}${r.fin?'':`<br><span class="fine">läuft noch${r.n?' · nach '+esc(r.n)+' Loch':''}</span>`}</div>${!r.fin&&r.live&&/^[a-z0-9]{10,}$/.test(r.live)?`<button class="btn y" data-a="flive" data-v="${esc(r.live)}">Live</button>`:''}</div>`}).join('')}
+function frSub(p){const s=p.s;if(p.load)return'wird geladen …';if(!s&&(p.err||p.miss))return p.err?'Verbindung wird hergestellt …':'noch keine Daten freigegeben';if(!s||s.hidden)return'teilt gerade nichts';
+ const h=rkVal('hcp',s),r=(s.rounds||[])[0],q=frRound(r);return[h!=null?'HCP '+RK.hcp.fmt(h):'',q?'zuletzt '+dDE(r.date)+(r.fin&&r.mode!=='stable'&&num(r.g)&&r.h===18?' · '+r.g:''):'noch keine Runde'].filter(Boolean).join(' · ')}
+const frLive=s=>s&&!s.hidden&&(s.rounds||[]).find(r=>!r.fin&&r.live&&r.date===today());
+function vFriends(){const head=top(`<button data-go="start">Zurück</button>`)+`<main class="wrap"><h1>Freunde</h1>`;
+ if(!ACC.user)return head+`<p class="mut">Mit Freunden seht ihr gegenseitig eure Runden, Statistiken und Range-Game-Ergebnisse und könnt euch in Ranglisten vergleichen.</p><div class="box"><b>Zuerst anmelden</b><p class="mut">Für Freunde braucht jeder ein eigenes Konto. Melde dich im Profil mit Google oder E-Mail an.</p><button class="btn p" data-go="profil">Zum Anmelden</button></div>${FR.pend?'<p class="fine">Du hast einen Einladungslink geöffnet. Nach der Anmeldung kannst du ihn hier annehmen.</p>':''}</main>`;
+ invEnsure();const L=frList(),pi=FR.pinfo,mine=pubSum();
+ let pend='';if(FR.pend){if(!pi||pi.load)pend=`<div class="box cur"><p class="mut">Einladung wird geprüft …</p></div>`;
+  else if(pi.bad)pend=`<div class="box cur"><b>Einladung nicht gefunden</b><p class="mut">${pi.net?'Keine Internetverbindung. Versuch es gleich nochmal.':'Der Link ist ungültig oder wurde durch einen neuen ersetzt. Bitte um einen neuen Link.'}</p><div class="row">${pi.net?'<button class="btn" data-a="fretry">Nochmal versuchen</button>':''}<button class="btn" data-a="fno">Schließen</button></div></div>`;
+  else if(pi.owner===ACC.user.uid)pend=`<div class="box cur"><b>Das ist dein eigener Einladungslink</b><p class="mut">Schick ihn an deine Freunde. Wenn sie ihn öffnen, seid ihr befreundet.</p><button class="btn" data-a="fno">Schließen</button></div>`;
+  else if(FR.ids[pi.owner])pend=`<div class="box cur"><b>Du bist schon mit ${esc(pi.name)} befreundet.</b><p></p><button class="btn" data-a="fno">Schließen</button></div>`;
+  else pend=`<div class="box cur"><b>${esc(pi.name)} lädt dich ein</b><p class="mut">Wenn du annimmst, seht ihr gegenseitig eure Runden, Statistiken und Range-Game-Ergebnisse.</p><div class="row"><button class="btn p" data-a="fyes"${FR.busy?' disabled':''}>Annehmen</button><button class="btn" data-a="fno">Ablehnen</button></div></div>`}
+ const rk=RK[UI.rk]?UI.rk:'hcp',R0=RK[rk],ent=[{me:1,name:myName(),s:mine},...L.map(x=>({id:x.id,name:x.p.name,s:x.p.s}))].map(e=>({...e,v:rkVal(rk,e.s)})).filter(e=>e.v!=null).sort((a,b)=>R0.lo?a.v-b.v:b.v-a.v);
+ let pos=0;ent.forEach((e,i)=>{if(!i||e.v!==ent[i-1].v)pos=i+1;e.pos=pos});
+ return head+`<p class="mut" style="margin-top:0">Ihr seht gegenseitig Runden, Statistik und Range-Game-Ergebnisse.</p>
+ ${FR.msg?`<p class="pill" style="color:var(--ok)" aria-live="polite">${esc(FR.msg)}</p>`:''}${pend}
+ ${L.length?`<h2>Rangliste</h2><div class="chips">${Object.entries(RK).map(([k,x])=>`<button class="chip" data-a="rk" data-v="${k}" aria-pressed="${rk===k}">${x.n}</button>`).join('')}</div>
+ ${ent.length?`<div class="box" style="padding:4px 14px">${ent.map(e=>`<div class="rk${e.me?' me':''}"><span class="pos">${e.pos}.</span><div class="sp"><b>${esc(e.me?e.name+' (du)':e.name||'Freund')}</b><span class="fine">${esc(R0.sub(e.s))}</span></div><b class="val">${esc(R0.fmt(e.v))}</b></div>`).join('')}</div>`:`<p class="mut">Noch niemand hat dafür einen Wert.</p>`}
+ <p class="fine">${R0.lo?'Weniger ist besser.':'Mehr ist besser.'} Range Games in Prozent der möglichen Punkte, weil jedes Spiel anders eingestellt sein kann.</p>
+ <h2>Deine Freunde</h2>${L.map(x=>{const lv=frLive(x.p.s);return`<div class="rl"><div class="av">${ini(x.p.name)}</div><div class="d"><b>${esc(x.p.name||'Freund')}</b><span class="mut">${esc(frSub(x.p))}</span>${lv?`<br><span class="pill" style="color:var(--ink);background:var(--y)">spielt gerade · Loch ${esc(lv.n||0)}</span>`:''}</div><button class="btn" data-a="fopen" data-v="${esc(x.id)}">Ansehen</button></div>`}).join('')}`
+ :`<div class="box"><b>Noch keine Freunde</b><p class="mut">Schick deinen Einladungslink an Freunde. Sobald sie ihn öffnen und sich anmelden, seid ihr verbunden.</p></div>`}
+ <h2>Freunde einladen</h2><div class="box"><p class="mut" style="margin-top:0">Wer diesen Link öffnet und annimmt, ist mit dir befreundet. Teil ihn nur mit Leuten, die deine Runden sehen dürfen.</p>
+  ${S.prof.inv?`<input readonly value="${esc(invLink())}" aria-label="Dein Einladungslink" onfocus="this.select()">
+  <div class="row" style="margin-top:10px"><button class="btn p" data-a="fshare">Link teilen</button><button class="btn" data-a="fcopy">Kopieren</button><span id="fsm" class="fine"></span></div>`:'<p class="mut">Dein Link wird erstellt, sobald du online bist …</p><span id="fsm" class="fine"></span>'}
+  <label class="f" for="fc">Link oder Code von jemand anderem</label><div class="row" style="flex-wrap:nowrap"><input id="fc" data-ui="fc" autocapitalize="off" autocomplete="off" value="${esc(UI.fc||'')}" placeholder="z. B. ${esc(location.host)}/…?f=abc…"><button class="btn" data-a="fcode">Prüfen</button></div>
+  <button class="btn" style="border:0;padding-left:0;background:none;margin-top:6px" data-a="fnew">Neuen Link erstellen (alter Link gilt dann nicht mehr)</button></div>
+ <h2>Was Freunde sehen</h2><div class="box"><div class="row" style="flex-wrap:nowrap"><div class="sp"><b>Für Freunde sichtbar</b><div class="fine">Runden mit Ergebnis und Statistik, Handicap, Range-Ergebnisse und deine eingemessenen Grünpunkte. Notizen, Mitspieler-Namen und Schlägerweiten bleiben privat.</div></div><button class="chip" data-a="fvis" aria-pressed="${S.prof.share!==false}">${S.prof.share!==false?'An':'Aus'}</button></div></div>
+ <p class="fine" style="margin-top:18px"><span class="pill" id="sync">${esc(SYNC)}</span></p></main>`}
+function vFriend(){const id=UI.fid,p=FR.pub[id];if(!ACC.user||!FR.ids[id]){return top(`<button data-go="freunde">Zurück</button>`)+`<main class="wrap"><h1>Freund</h1><p class="mut">${ACC.user&&!FR.un?'Wird geladen …':'Diese Person ist nicht (mehr) in deiner Freundesliste.'}</p></main>`}
+ const nm=(p&&p.name)||'Freund',s=p&&p.s,mine=pubSum(),head=top(`<button data-go="freunde">Zurück</button>`)+`<main class="wrap"><h1>${esc(nm)}</h1>`,foot=`<h2>Freundschaft</h2><button class="btn dan" data-a="fdel" data-v="${esc(id)}">${esc(nm)} entfernen</button><p class="fine">Danach seht ihr gegenseitig nichts mehr.</p></main>`;
+ if(!p||p.load)return head+'<p class="mut">Wird geladen …</p></main>';
+ if(!s||s.hidden)return head+`<p class="mut">${esc(nm)} ${s&&s.hidden?'teilt gerade nichts mit Freunden.':'hat noch keine Daten freigegeben. Das passiert automatisch, sobald die neue Version der App bei ihm oder ihr einmal geöffnet war.'}</p>`+foot;
+ const st=s.st||{},h=rkVal('hcp',s),lv=frLive(s);
+ const cmp=CMP.map(([l,f,lo,fm])=>{let a=null,b=null;try{a=num(f(mine));b=num(f(s))}catch(e){}if(a==null&&b==null)return'';const w=a!=null&&b!=null&&a!==b?((lo?a<b:a>b)?0:1):-1;
+  return`<tr><td>${esc(l)}</td><td>${a!=null?(w===0?'<b>':'')+esc(fm(a))+(w===0?'</b>':''):'–'}</td><td>${b!=null?(w===1?'<b>':'')+esc(fm(b))+(w===1?'</b>':''):'–'}</td></tr>`}).join('');
+ const rg=s.rg||{},G=s.gr&&typeof s.gr==='object'?s.gr:{},mineG=S.prof.gr||{},newG=H.filter(x=>{const g=G[x.n];return g&&Array.isArray(g.m)&&!(mineG[x.n]&&mineG[x.n].m)}).length;
+ return head+`<div class="hero"><div><b>${h!=null?esc(RK.hcp.fmt(h)):'–'}</b><span>${s.est!=null?'HCP geschätzt':'Handicap'}</span></div><div><b>${num(st.avg)!=null?nr(st.avg):'–'}</b><span>Ø Brutto</span></div><div><b>${num(s.nr)??0}</b><span>${s.nr===1?'Runde':'Runden'}</span></div></div>
+ ${lv?`<div class="box cur"><div class="row" style="flex-wrap:nowrap"><div class="sp"><b>Spielt gerade</b><div class="mut">${esc(frRound(lv).title)} · nach ${esc(lv.n||0)} Loch</div></div><button class="btn y" data-a="flive" data-v="${esc(lv.live)}">Live ansehen</button></div></div>`:''}
+ ${cmp?`<h2>Du und ${esc(nm)}</h2><div class="scroll"><table class="lb cmp"><thead><tr><th></th><th>Du</th><th>${esc(nm)}</th></tr></thead><tbody>${cmp}</tbody></table></div><p class="fine">Fett ist der bessere Wert. Statistik aus allen Runden als Spieler 1 ab 9 Löchern.</p>`:''}
+ <h2>Runden</h2>${(s.rounds||[]).length?frRoundsHtml(s.rounds,UI.fall?60:8)+((s.rounds||[]).length>8?`<button class="btn" style="margin-top:10px" data-a="fall">${UI.fall?'Weniger anzeigen':'Alle Runden anzeigen'}</button>`:''):'<p class="mut">Noch keine Runden.</p>'}
+ <h2>Range Games</h2>${Object.keys(RG).some(k=>rg[k])?Object.entries(RG).map(([k,g])=>{const x=rg[k];if(!x||!Array.isArray(x.last))return'';const l5=x.last.slice(-5).map(y=>num(y.p)||0);
+  return`<div class="box"><b>${g.n}</b><div class="tiles" style="margin-top:8px;grid-template-columns:repeat(3,minmax(0,1fr))"><div class="tile"><b>${esc(num(x.best)??'–')} %</b><span>Bestwert</span></div><div class="tile"><b>${l5.length?nr(l5.reduce((a,b)=>a+b,0)/l5.length):'–'} %</b><span>Ø letzte ${l5.length===1?'Runde':l5.length}</span></div><div class="tile"><b>${esc(num(x.n)??0)}</b><span>Gespielt</span></div></div>
+  ${(x.last[x.last.length-1]&&`<p class="fine">Zuletzt am ${esc(dDE(x.last[x.last.length-1].date))}: ${esc(num(x.last[x.last.length-1].pts)??0)} von ${esc(num(x.last[x.last.length-1].max)??0)} Punkten</p>`)||''}</div>`}).join(''):'<p class="mut">Noch keine Range-Ergebnisse.</p>'}
+ ${frHoles(s)}
+ ${newG?`<h2>Grünpunkte</h2><div class="box"><p class="mut" style="margin-top:0">${esc(nm)} hat ${newG} ${newG===1?'Grün':'Grüns'} eingemessen, die dir noch fehlen. Übernimm sie für deine GPS-Karte. Deine eigenen Punkte bleiben unverändert.</p><button class="btn p" data-a="fgr" data-v="${esc(id)}">${newG} ${newG===1?'Grün':'Grüns'} übernehmen</button></div>`:''}`+foot}
+function frHoles(s){const a=Array.isArray(s.hs)?s.hs:[],m=holeStats().map((x,j)=>x.n?x.g/x.n-H[j].par:null);if(!a.some(x=>num(x)!=null))return'';
+ return`<h2>Löcher auf Gut Freiberg</h2><details class="box"><summary><b>Loch für Loch vergleichen</b></summary><div class="scroll"><table class="lb cmp"><thead><tr><th>Loch</th><th>Par</th><th>Du Ø</th><th>Freund Ø</th></tr></thead><tbody>${H.map((h,j)=>{const b=num(a[j]),c=m[j];if(b==null&&c==null)return'';return`<tr><td><b>${h.n}</b></td><td>${h.par}</td><td>${c!=null?pmv(c):'–'}</td><td>${b!=null?pmv(b):'–'}</td></tr>`}).join('')}</tbody></table></div><p class="fine">Durchschnitt zum Par pro Loch.</p></details>`}
+function frGreens(id){const p=FR.pub[id],G=p&&p.s&&p.s.gr;if(!G)return;const ok=a=>Array.isArray(a)&&a.length===2&&a.every(x=>typeof x==='number'&&Math.abs(x)<=180);let n=0;
+ const M=S.prof.gr=Object.assign({},S.prof.gr||{});for(const h of H){const g=G[h.n];if(!g||!ok(g.m)||(M[h.n]&&M[h.n].m))continue;const o={};for(const k of['f','m','b'])if(ok(g[k]))o[k]=[g[k][0],g[k][1]];M[h.n]=o;n++}
+ if(n){S.prof.upd=Date.now();saveLocal();queue('profil')}FR.msg=n+(n===1?' Grün':' Grüns')+' übernommen.';render()}
+function frFeed(){const L=frList(),items=[];for(const x of L){const s=x.p.s;if(!s||s.hidden)continue;for(const r of(s.rounds||[]).slice(0,3))if(r&&r.date)items.push({x,r})}
+ items.sort((a,b)=>String(b.r.date).localeCompare(String(a.r.date)));const top3=items.filter(i=>{const d=(Date.now()-new Date(i.r.date).getTime())/864e5;return d<21}).slice(0,3);if(!top3.length)return'';
+ return`<h2>Bei deinen Freunden</h2>${top3.map(({x,r})=>{const q=frRound(r);if(!q)return'';return`<div class="rl"><div class="sc1${r.fin?'':' run'}"><b>${esc(q.v.v??'–')}</b><span>${esc(q.v.l)}</span></div><div class="d"><b>${esc(x.p.name||'Freund')}</b><span class="mut">${esc(q.title)} · ${esc(dDE(r.date))}</span>${r.fin?'':'<br><span class="fine">läuft noch</span>'}</div><button class="btn" data-a="fopen" data-v="${esc(x.id)}">Ansehen</button></div>`}).join('')}`}
+function frClick(a,v,b){
+ if(a==='fopen'){UI.fid=v;UI.fall=false;FR.msg='';location.hash='#freund';return true}
+ if(a==='rk'){UI.rk=v;render();return true}
+ if(a==='fall'){UI.fall=!UI.fall;render();return true}
+ if(a==='fyes'){frAccept();return true}
+ if(a==='fno'){frPendClear();render();return true}
+ if(a==='fretry'){frPendLoad();return true}
+ if(a==='flive'){if(/^[a-z0-9]{10,}$/.test(v))location.href=location.pathname+'?live='+v;return true}
+ if(a==='fshare'||a==='fcopy'){const u=invLink(),m=t=>{const e=$('#fsm');if(e)e.textContent=t};
+  if(a==='fshare'&&navigator.share)navigator.share({title:'Birdie Book',text:myName()+' lädt dich zu Birdie Book ein. Dann sehen wir gegenseitig unsere Runden und Range-Ergebnisse.',url:u}).catch(()=>{});
+  else(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>m('Link kopiert.'),()=>m('Bitte den Link oben markieren und kopieren.'));return true}
+ if(a==='fcode'){const t=String(UI.fc||'').trim().toLowerCase(),c=(t.match(/[?&]f=([a-z0-9]+)/)||[])[1]||(t.match(/^[a-z0-9]{10,}$/)||[])[0];
+  if(!c){const e=$('#fsm');if(e)e.textContent='Das sieht nicht nach einem Einladungslink aus.';return true}
+  try{localStorage.setItem('gf-inv',c)}catch(e){}FR.pend=c;UI.fc='';FR.msg='';frPendLoad();window.scrollTo(0,0);return true}
+ if(a==='fnew'){ask('Neuen Einladungslink erstellen? Der alte Link funktioniert dann nicht mehr. Bestehende Freunde bleiben.',async()=>{const old=S.prof.inv;S.prof.inv=rcode();S.prof.upd=Date.now();saveLocal();queue('profil');FR.invOk=false;if(old)FB.d('inv/'+old).del().catch(()=>{});await invEnsure();render()},'Neuer Link');return true}
+ if(a==='fvis'){S.prof.share=S.prof.share===false;S.prof.upd=Date.now();saveLocal();queue('profil');pubPush(true);render();return true}
+ if(a==='fdel'){const n=(FR.pub[v]&&FR.pub[v].name)||'diese Person';ask(n+' aus deinen Freunden entfernen? Ihr seht dann gegenseitig nichts mehr.',()=>{frDel(v);location.hash='#freunde'},'Entfernen');return true}
+ if(a==='fgr'){frGreens(v);return true}
+ return false}
+
 /* ===== Ereignisse ===== */
 const R=()=>S.rounds[S.cur];
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){if(g.dataset.go==='gps'){UI.gfr=!!g.closest('.tabs:not(.app)');TGT=null}if(location.hash==='#'+g.dataset.go)render();else location.hash='#'+g.dataset.go;return}
  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,v=b.dataset.v,r=R();
+ if(frClick(a,v,b))return;
  if(a==='new'){DRAFT=newDraft();location.hash='#neu';if(location.hash==='#neu')render();return}
  if(a==='fmt'){const f=F[v];DRAFT.fmt=v;DRAFT.mode=Object.keys(f.modes)[0];DRAFT.allow=null;DRAFT.ov={};if(f.ts)DRAFT.players.forEach((p,i)=>p.team=i<f.ts?'A':'B');return render()}
  if(a==='mode'){DRAFT.mode=v;DRAFT.allow=null;DRAFT.ov={};return render()}
@@ -865,7 +1010,7 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g
  if(a==='li')return acc(()=>FB.login((UI.am||'').trim(),UI.ap||''));
  if(a==='reg')return acc(()=>FB.register((UI.am||'').trim(),UI.ap||'',S.prof.name));
  if(a==='pw'){if(!(UI.am||'').trim())return aMsg('Bitte oben deine E-Mail eintragen, dann nochmal tippen.');return acc(()=>FB.reset(UI.am.trim()),'Wir haben dir eine E-Mail zum Zurücksetzen geschickt.')}
- if(a==='out')return ask('Abmelden? Deine Runden bleiben in deinem Konto und sind nach der nächsten Anmeldung wieder da. Auf diesem Gerät werden sie entfernt.',()=>{if(UNSUB){UNSUB();UNSUB=null}COL=null;S=EMPTY();saveLocal();UI.amsg='';FB.logout().then(()=>{location.hash='#start';render()})},'Abmelden');
+ if(a==='out')return ask('Abmelden? Deine Runden bleiben in deinem Konto und sind nach der nächsten Anmeldung wieder da. Auf diesem Gerät werden sie entfernt.',()=>{if(UNSUB){UNSUB();UNSUB=null}frStop();COL=null;S=EMPTY();saveLocal();UI.amsg='';FB.logout().then(()=>{location.hash='#start';render()})},'Abmelden');
  if(a==='leave'){location.href=location.pathname;return}
  if(a==='lvsh'){const u=v;if(navigator.share)navigator.share({title:'Live-Stand · Birdie Book',url:u}).catch(()=>{});else(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>$('#lvm').textContent='Link kopiert.',()=>$('#lvm').textContent='Bitte den Link oben markieren und kopieren.');return}
  if(a==='addr'){const p=(UI.rec||[])[+v];if(!p||!DRAFT)return;const f=F[DRAFT.fmt],n=DRAFT.players.length;if(n>=f.max)return;DRAFT.players.push({name:p.name,hi:p.hi??'',tee:p.tee||'hs',team:f.ts&&n>=f.ts?'B':'A'});DRAFT.ov={};return render()}

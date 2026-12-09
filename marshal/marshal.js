@@ -9,7 +9,7 @@
 const VERSION = 'Marshal 1.1';
 // App Check (von Firebase AI Logic erzwungen): reCAPTCHA-v3-Websiteschlüssel für noahsembacher.github.io.
 // Der Websiteschlüssel ist öffentlich; der geheime Schlüssel gehört nur in die Firebase-Konsole (App Check).
-const RECAPTCHA = '';
+const RECAPTCHA = '6Ld_LkMuAAAAAF1sFJbJsatJT0WrWdwzdySk7rTA';
 const KI_LIMIT = 40;              // höchstens so viele KI-Fragen pro Gerät und Tag (Schutz für das Gratis-Kontingent)
 const M = () => window.MARSHAL_REGELN;
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -141,7 +141,7 @@ async function askKi() {
  try {
   await loadKi();
   kiCount(true);
-  const a = await window.MARSHAL_KI_SDK.ask(frage, {platz: ctx.crsn || ''});
+  const a = await Promise.race([window.MARSHAL_KI_SDK.ask(frage, {platz: ctx.crsn || ''}), new Promise((_, no) => setTimeout(() => no(new Error('Zeitüberschreitung: keine Antwort nach 30 Sekunden. Schlechtes Netz?')), 30000))]);
   ki = {q: frage, a};
  } catch (e) {
   const c = e && (e.code || e.message) ? ((e.code || '') + ' ' + (e.message || '')).trim() : String(e);

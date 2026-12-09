@@ -489,7 +489,7 @@ const F={
  green:{n:'Greensome',d:'beide abschlagen, dann abwechselnd',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  chap:{n:'Chapman',d:'Ballwechsel nach dem Abschlag',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  skins:{n:'Skins',d:'Lochgewinn mit Übertrag',ball:'ind',modes:{skins:100},min:2,max:4}};
-const VER='Version 17.3 · Ausseerland';
+const VER='Version 17.4 · Bad Gleichenberg';
 const MODE={stroke:'Zählspiel',stable:'Stableford',match:'Matchplay',skins:'Skins'};
 
 /* ===== Hilfen ===== */
@@ -958,7 +958,7 @@ function gpsDists(n){const g=gE(n),o={e:{}};if(!ME)return o;for(const k of['f','
  if(g.src==='osm')o.e.m='Karte';
  if(o.m!=null&&g.poly&&(o.f==null||o.b==null)){const x=polyFB(ME,ll(g.m),g.poly);if(x){if(o.f==null){o.f=x[0];o.e.f='Karte'}if(o.b==null){o.b=x[1];o.e.b='Karte'}}}
  if(o.m!=null&&g.of&&g.ob){if(o.f==null){o.f=Math.round(geoDist(ME,ll(g.of)));o.e.f='Karte'}if(o.b==null){o.b=Math.round(geoDist(ME,ll(g.ob)));o.e.b='Karte'}}
- if(o.m!=null&&(o.f==null||o.b==null)&&CUR.hi){const es=Math.round(CUR.hi[n-1].d/2);if(o.f==null){o.f=Math.max(0,o.m-es);o.e.f='geschätzt'}if(o.b==null){o.b=o.m+es;o.e.b='geschätzt'}}
+ if(o.m!=null&&(o.f==null||o.b==null)&&CUR.hi&&CUR.hi[n-1]&&CUR.hi[n-1].d){const es=Math.round(CUR.hi[n-1].d/2);if(o.f==null){o.f=Math.max(0,o.m-es);o.e.f='geschätzt'}if(o.b==null){o.b=o.m+es;o.e.b='geschätzt'}}
  return o}
 function meWatch(){if(MAPW!=null||!('geolocation' in navigator))return;
  MAPW=navigator.geolocation.watchPosition(p=>{const f={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy||99,at:Date.now()};const first=!ME;ME=f;UI.gerr='';
@@ -982,17 +982,17 @@ function vGps(r){crsEnsure();useCrs(UI.gfr&&r&&!r.fin?crsOf(r):profCrs());const 
   ${set?`<p style="margin:0 0 8px"><b>Tipp jetzt auf der Karte auf ${GN[set]==='Mitte'?'die Grünmitte':GN[set]==='Vorne'?'den vorderen Grünrand':'den hinteren Grünrand'}.</b></p>`:''}
   <div class="chips">${['f','m','b'].map(k=>`<button class="chip" data-a="gset" data-v="${k}" aria-pressed="${set===k}">${GN[k]}${gm[k]?' ✓':''}</button>`).join('')}</div>
   <div class="row" style="margin-top:8px"><button class="btn" data-a="ghere"${ME?'':' disabled'}>Ich stehe auf der Grünmitte</button>${gm.f||gm.m||gm.b?`<button class="btn dan" data-a="gclr">Löschen</button>`:''}</div>
-  <p class="fine" style="margin:8px 0 0">Einmal pro Loch auf dem Satellitenbild die Grünmitte antippen${CUR.hi?`. Vorne und hinten schätzt die App dann aus der Grüntiefe (Grün ${CUR.hi[n-1].d} m tief); genauer wird es, wenn du die Ränder auch antippst. Vergleiche mit dem Lochbild, wo das Grün liegt`:', falls die Karte kein Grün kennt'}. Wird in deinem Profil gespeichert und gilt dann für jede Runde.</p>
+  <p class="fine" style="margin:8px 0 0">Einmal pro Loch auf dem Satellitenbild die Grünmitte antippen${CUR.hi&&CUR.hi[n-1]&&CUR.hi[n-1].d?`. Vorne und hinten schätzt die App dann aus der Grüntiefe (Grün ${CUR.hi[n-1].d} m tief); genauer wird es, wenn du die Ränder auch antippst. Vergleiche mit dem Lochbild, wo das Grün liegt`:', falls die Karte kein Grün kennt'}. Wird in deinem Profil gespeichert und gilt dann für jede Runde.</p>
   <p class="fine" style="margin:8px 0 0">${g.src==='osm'?'<b>Dieses Grün kommt aus OpenStreetMap</b> (gelber Umriss). Vorne und hinten rechnet die App von deinem Standort aus. Stimmt etwas nicht, tipp die Grünmitte selbst an. ':g.poly?'Grünumriss aus OpenStreetMap erkannt: vorne und hinten werden von deinem Standort aus berechnet. ':''}</p></div></section>
  <p class="fine">${esc(CUR.n)} · ${grCount()} von ${H.length} Grüns ${CUR.osm?'bekannt':'eingemessen'} · Satellitenbild: Esri, Maxar, Earthstar Geographics · GPS-Genauigkeit am Handy meist 3 bis 5 m</p></main>`}
 function hkCard(n){if(!CUR.hi||!CUR.hi[n-1])return'';const h=CUR.hi[n-1];
- return`<button class="hk" data-a="hk" data-v="${n}"><img src="${CUR.img(n)}" alt="" width="54" height="77" loading="lazy"><span class="tx"><b>Lochbild</b><small>Grün ${h.d} m tief${h.w?` · ${h.w} m breit`:''}</small></span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>`}
+ return`<button class="hk" data-a="hk" data-v="${n}"><img src="${CUR.img(n)}" alt="" width="54" height="77" loading="lazy"><span class="tx"><b>Lochbild</b><small>${h.d?`Grün ${h.d} m tief${h.w?` · ${h.w} m breit`:''}`:'Loch '+n+' ansehen'}</small></span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>`}
 function holeModal(n){const h=CUR.hi&&CUR.hi[n-1],H1=H[n-1],T=TEES,N=H.length,ln=(CUR.line||{})[n];const m=$('#modal');const seen={};
  m.innerHTML=`<div class="modal"><div class="box hm" role="dialog" aria-modal="true" aria-label="Loch ${n}">
  <div class="hmh ${n<=9?'y':'b'}"><button data-hm="${n-1}" aria-label="Vorheriges Loch"${n>1?'':' disabled'}>‹</button><div><b>Loch ${n}</b><span>Par ${H1.par}${CUR.siUnk?'':' · HCP '+H1.si}</span></div><button data-hm="${n+1}" aria-label="Nächstes Loch"${n<N?'':' disabled'}>›</button></div>
  <div class="hmb">${h?`<img src="${CUR.img(n)}" alt="Lochbild Loch ${n}"${CUR.wide?' class="wide"':' width="378" height="540"'}>`:ln?`<div id="hmap" class="map" style="height:360px;margin-bottom:10px"></div>`:''}
  <div class="lens">${Object.values(T).filter(t=>t.len[n-1]&&!seen[t.c]&&(seen[t.c]=1)).map(t=>`<span style="background:${t.bg};color:${t.fg}">${t.c} ${t.len[n-1]} m</span>`).join('')}</div>
- ${h?`<p class="hmg"><b>Grün</b> ${h.d} m tief${h.w?` · ${h.w} m breit`:''}</p><p class="fine">Zahlen im Bild: Meter vom jeweiligen Abschlag bzw. bis zum Grün laut Club-Website. Längen oben von der Scorekarte.</p>`:ln?'<p class="fine">Bahn (gelb) und Grün aus OpenStreetMap auf dem Satellitenbild.</p>':'<p class="fine">Für dieses Loch gibt es noch kein Bild und keine eingezeichnete Bahn.</p>'}</div>
+ ${h?`${h.d?`<p class="hmg"><b>Grün</b> ${h.d} m tief${h.w?` · ${h.w} m breit`:''}</p>`:''}<p class="fine">Zahlen im Bild: Meter vom jeweiligen Abschlag bzw. bis zum Grün laut Club-Website. Längen oben von der Scorekarte.</p>`:ln?'<p class="fine">Bahn (gelb) und Grün aus OpenStreetMap auf dem Satellitenbild.</p>':'<p class="fine">Für dieses Loch gibt es noch kein Bild und keine eingezeichnete Bahn.</p>'}</div>
  <div class="row"><span class="sp"></span><button class="btn p" data-m="0">Schließen</button></div></div></div>`;
  m.onclick=e=>{const b=e.target.closest('[data-hm]');if(b){if(!b.disabled)holeModal(+b.dataset.hm);return}if(!e.target.closest('[data-m]')&&e.target.closest('.box'))return;m.innerHTML=''};
  if(!h&&ln)loadLF().then(()=>{const el=$('#hmap');if(!el)return;const M=L.map(el,{zoomControl:false,zoomAnimation:false,attributionControl:true}).setView(ln[0],16);M.attributionControl.setPrefix(false);

@@ -7,7 +7,8 @@ import {getAI, getGenerativeModel, GoogleAIBackend} from 'firebase/ai';
 import {initializeAppCheck, getToken, ReCaptchaV3Provider, ReCaptchaEnterpriseProvider} from 'firebase/app-check';
 
 const cfg = window.MARSHAL_KI_CFG || {};
-const MODELLE = cfg.modelle || ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+// Reihenfolge: schnelles Flash mit wenig Nachdenken, dann Flash-Lite, dann Hydrogen (alle laut Firebase ohne Bezahlkonto).
+const MODELLE = cfg.modelle || [{m: 'gemini-3.8-flash', think: 'LOW'}, {m: 'gemini-3.5-flash-lite'}, {m: 'gemini-4-hydrogen', think: 'LOW'}];
 const app = initializeApp(window.FB_CONFIG, 'marshal');
 // Fraud Defense (früher reCAPTCHA Enterprise) ist Standard; v3 nur, wenn cfg.v3 gesetzt ist. Token nur bei Bedarf (spart Gratis-Kontingent).
 const ac = !cfg.recaptcha ? null : initializeAppCheck(app, {provider: cfg.v3 ? new ReCaptchaV3Provider(cfg.recaptcha) : new ReCaptchaEnterpriseProvider(cfg.recaptcha), isTokenAutoRefreshEnabled: false});
@@ -29,24 +30,40 @@ ${liste}`;
 }
 
 const frist = (p, ms, msg) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(msg)), ms))]);
-async function ask(frage, k, schritt) {
+async function ask(frage, k, schritt, teil) {
   const step = t => { try { schritt && schritt(t) } catch (e) {} };
   if (ac) {
     step('Sicherheitsprüfung (App Check) …');
     try { await frist(getToken(ac, false), 20000, 'Schritt 1: Die Sicherheitsprüfung (App Check / Fraud Defense) antwortet nicht.') }
     catch (e) { console.error('Marshal App Check', e); throw new Error((/Schritt 1/.test(e.message) ? '' : 'Schritt 1 App Check: ') + (e.code ? e.code + ' ' : '') + e.message) }
   }
-  step('Der Marshal schlägt nach …');
   const text = (k && k.platz ? `Platz: ${k.platz}\n` : '') + `Frage: ${frage}`;
-  let last;
-  for (const m of MODELLE) {
+  const fehler = [];
+  for (const c of MODELLE) {
+    const m = typeof c === 'string' ? c : c.m;
+    step('Der Marshal schlägt nach …');
     try {
-      const model = getGenerativeModel(ai, {model: m, systemInstruction: system(), generationConfig: {temperature: 0.2, maxOutputTokens: 700}});
-      const r = await frist(model.generateContent(text), 45000, 'Schritt 2: Die KI (' + m + ') antwortet nicht.');
-      const t = r.response.text();
-      if (t && t.trim()) return t.trim();
-    } catch (e) { console.error('Marshal KI', m, e); last = e; if (!/not found|404|model/i.test(String(e && e.message))) throw e }
+      const gc = {temperature: 0.2, maxOutputTokens: 2048};
+      if (c.think) gc.thinkingConfig = {thinkingLevel: c.think};
+      const model = getGenerativeModel(ai, {model: m, systemInstruction: system(), generationConfig: gc}, {timeout: 40000});
+      const r = await frist(model.generateContentStream(text), 30000, 'keine Antwort nach 30 s');
+      let out = '';
+      const it = r.stream[Symbol.asyncIterator]();
+      for (;;) {
+        const n = await frist(it.next(), out ? 30000 : 30000, out ? 'Antwort abgebrochen' : 'keine Antwort nach 30 s');
+        if (n.done) break;
+        try { out += n.value.text() } catch (e) {}
+        if (out) { try { teil && teil(out) } catch (e) {} }
+      }
+      if (out.trim()) return out.trim();
+      fehler.push(m + ': leere Antwort');
+    } catch (e) {
+      console.error('Marshal KI', m, e);
+      const msg = (e && (e.code ? e.code + ' ' : '') + (e.message || e)) || String(e);
+      fehler.push(m + ': ' + msg.slice(0, 140));
+      if (/App Check|app-check|PERMISSION_DENIED|403|401/i.test(msg)) break;
+    }
   }
-  throw last || new Error('Keine Antwort');
+  throw new Error('Schritt 2: Die KI hat nicht geantwortet. ' + fehler.join(' | '));
 }
 window.MARSHAL_KI_SDK = {ask};

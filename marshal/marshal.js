@@ -6,7 +6,7 @@
    Inhalte: marshal/regeln.js (offline). KI-Antworten: marshal/ki.js (nur mit Internet, wird erst bei Bedarf geladen).
    Die App selbst kennt nur diese Schnittstelle; hier kann unabhängig gearbeitet werden. */
 (() => {
-const VERSION = 'Marshal 1.2';
+const VERSION = 'Marshal 1.3';
 // App Check (von Firebase AI Logic erzwungen): Schlüssel aus Google Cloud Fraud Defense (früher reCAPTCHA Enterprise),
 // Typ Web, punktebasiert, Domain noahsembacher.github.io. Öffentlich, gratis bis 10.000 Prüfungen im Monat ohne Bezahlkonto.
 // (Der alte reCAPTCHA-v3-Schlüssel 6Ld_LkMu… geht nicht mehr, Firebase unterstützt reCAPTCHA Classic nicht mehr.)
@@ -104,7 +104,7 @@ function vRule(id) {
 }
 function vKi() {
  let body;
- if (ki.busy) body = `<p class="mr-ld">${esc(ki.step || 'Der Marshal schlägt nach …')}</p>`;
+ if (ki.busy) body = ki.part ? `<div class="mr-c mr-ki">${link(esc(ki.part))}</div><p class="mr-ld">schreibt …</p>` : `<p class="mr-ld">${esc(ki.step || 'Der Marshal schlägt nach …')}</p>`;
  else if (ki.err) body = `<div class="mr-c mr-p"><b>Keine KI-Antwort</b>${esc(ki.err)}</div><p class="mr-f">Die Regeln oben im Marshal funktionieren immer, auch ohne Internet.</p>`;
  else body = `<div class="mr-c mr-ki">${link(esc(ki.a || ''))}</div><p class="mr-f">KI-Antwort (Google Gemini). Sie kann sich irren. Prüf im Zweifel die verlinkte Regel oder frag die Spielleitung. Geschützt durch reCAPTCHA: es gelten die <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Datenschutzerklärung</a> und <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Nutzungsbedingungen</a> von Google.</p>`;
  return `<div class="mr-h" style="margin-top:4px">Deine Frage</div><p style="margin:0 0 10px;font-weight:600">${esc(ki.q)}</p>${body}` + foot(1);
@@ -142,7 +142,7 @@ async function askKi() {
  try {
   await loadKi();
   kiCount(true);
-  const a = await window.MARSHAL_KI_SDK.ask(frage, {platz: ctx.crsn || ''}, t => { ki.step = t; if (stack[stack.length - 1] === 'ki') render() });
+  const a = await window.MARSHAL_KI_SDK.ask(frage, {platz: ctx.crsn || ''}, t => { ki.step = t; if (stack[stack.length - 1] === 'ki') render() }, t => { ki.part = t; if (stack[stack.length - 1] === 'ki') render() });
   ki = {q: frage, a};
  } catch (e) {
   const c = e && (e.code || e.message) ? ((e.code || '') + ' ' + (e.message || '')).trim() : String(e);

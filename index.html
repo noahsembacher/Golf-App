@@ -360,7 +360,7 @@ function crsBuild(id){const s0=lsGet('gf-cs-'+id),r0=scConv(lsGet('gf-cr-'+id)),
  if(!c.H){const by={};for(const h of oh)by[h.n]=h;c.H=Array.from({length:N},(_,i)=>{const h=by[i+1]||{};return{n:i+1,par:h.par>=3&&h.par<=6?h.par:4,si:h.si>=1&&h.si<=N?h.si:null}});
   c.parOK=c.H.every((h,i)=>by[i+1]&&by[i+1].par);const sis=c.H.map(h=>h.si);if(sis.some(x=>x==null)||new Set(sis).size!==N){c.H.forEach((h,i)=>h.si=i+1);c.siUnk=true}else c.siOK=true}
  if(!c.TEES){const by={};for(const h of oh)by[h.n]=h;const par=c.H.reduce((a,h)=>a+h.par,0)*(N===9?2:1);c.TEES={s:tee('Standard','Gelb',par,113,c.H.map(h=>(by[h.n]&&by[h.n].len)||0))};c.noCR=true}
- c.ok=!!c.shared;const md=(lsGet('gf-cr-'+id)||{}).media;if(md){if(md.hi&&md.hi.length===c.H.length){c.hi=md.hi;c.img=n=>md.dir+'loch'+n+'.webp';c.wide=!!md.wide}if(md.plan)c.plan=md.plan;if(md.legend)c.legend=md.legend;if(md.src)c.msrc=md.src}return c}
+ c.ok=!!c.shared;const md=(lsGet('gf-cr-'+id)||{}).media;if(md){if(md.hi&&md.hi.length===c.H.length){c.hi=md.hi;c.img=n=>md.dir+'loch'+n+'.webp';c.wide=!!md.wide}if(md.plan)c.plan=md.plan;if(md.legend)c.legend=md.legend;if(md.facts)c.facts=md.facts;if(md.src)c.msrc=md.src}return c}
 function crsGet(id){if(!id||!CRS[id]&&id[0]!=='n'&&id[0]!=='w'&&id[0]!=='r')return CRS.freiberg;return CRS[id]||CC[id]||(CC[id]=crsBuild(id))}
 function crsOf(r){return r&&r.cs&&Array.isArray(r.cs.H)?r.cs:crsGet(r&&r.crs)}
 function useCrs(c){H=c.H;TEES=c.TEES;if(CUR!==c){CUR=c;OSM=c.poly&&Object.keys(c.poly).length?{g:c.poly,map:Object.fromEntries(Object.keys(c.poly).map(k=>[k,k]))}:null}return c}
@@ -489,7 +489,7 @@ const F={
  green:{n:'Greensome',d:'beide abschlagen, dann abwechselnd',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  chap:{n:'Chapman',d:'Ballwechsel nach dem Abschlag',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  skins:{n:'Skins',d:'Lochgewinn mit Übertrag',ball:'ind',modes:{skins:100},min:2,max:4}};
-const VER='Version 17.4 · Bad Gleichenberg';
+const VER='Version 17.5 · Bad Waltersdorf';
 const MODE={stroke:'Zählspiel',stable:'Stableford',match:'Matchplay',skins:'Skins'};
 
 /* ===== Hilfen ===== */

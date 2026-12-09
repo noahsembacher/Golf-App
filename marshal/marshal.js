@@ -7,9 +7,10 @@
    Die App selbst kennt nur diese Schnittstelle; hier kann unabhängig gearbeitet werden. */
 (() => {
 const VERSION = 'Marshal 1.1';
-// App Check (von Firebase AI Logic erzwungen): reCAPTCHA-v3-Websiteschlüssel für noahsembacher.github.io.
-// Der Websiteschlüssel ist öffentlich; der geheime Schlüssel gehört nur in die Firebase-Konsole (App Check).
-const RECAPTCHA = '6Ld_LkMuAAAAAF1sFJbJsatJT0WrWdwzdySk7rTA';
+// App Check (von Firebase AI Logic erzwungen): Schlüssel aus Google Cloud Fraud Defense (früher reCAPTCHA Enterprise),
+// Typ Web, punktebasiert, Domain noahsembacher.github.io. Öffentlich, gratis bis 10.000 Prüfungen im Monat ohne Bezahlkonto.
+// (Der alte reCAPTCHA-v3-Schlüssel 6Ld_LkMu… geht nicht mehr, Firebase unterstützt reCAPTCHA Classic nicht mehr.)
+const RECAPTCHA = '';
 const KI_LIMIT = 40;              // höchstens so viele KI-Fragen pro Gerät und Tag (Schutz für das Gratis-Kontingent)
 const M = () => window.MARSHAL_REGELN;
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

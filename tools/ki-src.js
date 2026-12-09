@@ -1,15 +1,16 @@
 // Quelle für marshal/ki.js (KI-Fragen des Marshal über Firebase AI Logic + Gemini Developer API).
 // Neu bauen:  npm i firebase esbuild && npx esbuild tools/ki-src.js --bundle --minify --format=iife --outfile=marshal/ki.js
 // Wird vom Marshal erst geladen, wenn jemand online eine KI-Frage stellt. Stellt window.MARSHAL_KI_SDK.ask(frage, kontext) bereit.
-// Einstellungen optional in window.MARSHAL_KI_CFG = {modelle:[...], recaptcha:'<reCAPTCHA-v3-Websiteschlüssel für App Check>'}.
+// Einstellungen optional in window.MARSHAL_KI_CFG = {modelle:[...], recaptcha:'<Fraud-Defense-Schlüssel (Web, punktebasiert) für App Check>', v3:false}.
 import {initializeApp} from 'firebase/app';
 import {getAI, getGenerativeModel, GoogleAIBackend} from 'firebase/ai';
-import {initializeAppCheck, ReCaptchaV3Provider} from 'firebase/app-check';
+import {initializeAppCheck, ReCaptchaV3Provider, ReCaptchaEnterpriseProvider} from 'firebase/app-check';
 
 const cfg = window.MARSHAL_KI_CFG || {};
 const MODELLE = cfg.modelle || ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
 const app = initializeApp(window.FB_CONFIG, 'marshal');
-if (cfg.recaptcha) initializeAppCheck(app, {provider: new ReCaptchaV3Provider(cfg.recaptcha), isTokenAutoRefreshEnabled: true});
+// Fraud Defense (früher reCAPTCHA Enterprise) ist Standard; v3 nur, wenn cfg.v3 gesetzt ist. Token nur bei Bedarf (spart Gratis-Kontingent).
+if (cfg.recaptcha) initializeAppCheck(app, {provider: cfg.v3 ? new ReCaptchaV3Provider(cfg.recaptcha) : new ReCaptchaEnterpriseProvider(cfg.recaptcha), isTokenAutoRefreshEnabled: false});
 const ai = getAI(app, {backend: new GoogleAIBackend()});
 
 function system() {

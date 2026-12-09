@@ -177,6 +177,34 @@ main.wrap{animation:vin .2s ease-out}
 .av{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-content:center;font-weight:800;font-size:19px;color:#fff;background:radial-gradient(120% 140% at 0% 0%,#2a9d63 0%,#167446 45%,#0b4129 100%)}
 .lb.cmp td:first-child,.lb.cmp th:first-child{text-align:left;white-space:normal}.lb.cmp td:nth-child(2),.lb.cmp th:nth-child(2){text-align:right}
 details.box summary{cursor:pointer;min-height:28px}
+
+/* Version 13: Lochbilder */
+.hole>.hk{margin:10px;width:calc(100% - 20px)}
+.hk{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px;margin:10px 0;border-radius:16px;border:0;background:var(--card);box-shadow:var(--sh);color:var(--ink);min-height:64px;font:inherit}
+.hole .hk{box-shadow:none;border:1px solid var(--line)}
+.hk img{width:54px;height:77px;object-fit:cover;border-radius:8px;flex:none;background:#2c6e34}
+.hk .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.hk .tx b{font-size:16px}
+.hk .tx span{color:var(--mut);font-size:14px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hk .tx small{font-size:13px;font-weight:600;color:#1f8a55}
+.hk .chev{flex:none;color:var(--mut)}
+.modal .box.hm{max-width:460px;padding:0;overflow:hidden;max-height:calc(100dvh - 32px);display:flex;flex-direction:column}
+.hm .row{padding:10px 14px}
+.hmh{display:flex;align-items:center;justify-content:space-between;padding:6px;color:#fff;background:var(--b)}
+.hmh.y{background:var(--y);color:var(--yi)}
+.hmh div{text-align:center;display:flex;flex-direction:column}
+.hmh b{font-size:20px}.hmh span{font-size:14px}
+.hmh button{width:48px;height:48px;border:0;background:transparent;color:inherit;font-size:30px;border-radius:12px}
+.hmh button:disabled{opacity:.3}
+.hmb{overflow:auto;padding:12px 14px 0}
+.hmb img{display:block;width:100%;max-width:378px;height:auto;margin:0 auto 10px;border-radius:12px}
+.hmb .lens{justify-content:center}
+.hmg{margin:10px 0 4px}
+.hl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.hlt{padding:0;border:0;border-radius:14px;overflow:hidden;background:var(--card);box-shadow:var(--sh);color:var(--ink);font:inherit;text-align:center}
+.hlt img{display:block;width:100%;height:auto;aspect-ratio:378/540;object-fit:cover}
+.hlt span{display:block;padding:6px 4px;font-size:14px}
+.hlt b{font-size:16px}
 </style></head><body>
 <div id="app"><div class="wrap"><p>Scorekarte wird geladen …</p></div></div>
 <div id="modal"></div>
@@ -190,6 +218,26 @@ const TEES={
  hs:{name:'Herren Standard',c:'Gelb',bg:'#f6e500',fg:'#1b2a3a',cr:71.2,sl:122,len:[450,174,354,331,319,456,175,444,364,270,341,131,271,134,530,455,283,125]},
  dc:{name:'Damen Championship',c:'Blau',bg:'#2f6eb5',fg:'#ffffff',cr:73.6,sl:123,len:[424,149,299,300,291,417,149,460,329,243,305,131,240,134,470,413,265,125]},
  ds:{name:'Damen Standard',c:'Rot',bg:'#e2414b',fg:'#ffffff',cr:73.1,sl:121,len:[424,149,296,298,287,409,146,429,321,238,299,100,240,129,470,413,265,121]}};
+/* Lochbilder und Tipps (Website Gut Freiberg), Grünmaße aus der Grünskizze: d = Tiefe, w = Breite in Metern */
+const HI=[
+ {d:22,w:27,t:'Nicht allzu schweres Par 5. Driver nicht zu empfehlen, da links die Penalty Area und rechts das Biotop ins Spiel kommt. Achtung beim Anspielen des Greens, etwas links halten, rechts wird das Green von einem Bunker bewacht und hinter dem Green fällt das Gelände steil bergab. Green wird von links nach rechts durch eine Stufe geteilt.'},
+ {d:17,w:35,t:'Lassen Sie sich von diesem Loch nicht täuschen! Der Höhenunterschied beträgt 28 m, dadurch kann man ruhig ein bis zwei Eisen kürzer nehmen. Die rechte Greenhälfte ist mit einem lang gezogenen Bunker verteidigt. Hinter dem Green geht es steil bergab, daher Achtung beim Anspielen, der Retourschlag könnte Sie in Schwierigkeiten bringen.'},
+ {d:25,w:20,t:'Hier kann der Driver ausgepackt werden, aber trotzdem ist Vorsicht geboten, ein klein wenig links halten, denn für Longhitter könnte ab 230 m der Teich rechts ins Spiel kommen. Bei der Annäherung ist auf das Out links vom Green und auf das Wasser unmittelbar hinter dem Green zu achten.'},
+ {d:39,w:18,t:'Hier wäre ein leichter Fade der ideale Abschlag. Vermeiden Sie die Penalty Area auf der linken Fairwayseite. Beim zweiten Schlag empfehlen wir Ihnen auf die Fahnenposition zu achten, denn das Grün ist 39 m tief, ein oder zwei Eisen mehr könnten nicht schaden und noch dazu liegt das Grün leicht erhöht.'},
+ {d:23,w:22,t:'Relativ leichtes Par 4, der Driver bleibt hier selten im Bag, aber halten Sie sich auf der rechten Fairwayhälfte, denn die Böschung links lässt den Ball schnell in die Penalty Area springen. Das Green wird von zwei Bunkern bewacht, die goldene Mitte wäre die sicherste Variante.'},
+ {d:19,w:30,t:'Ein sogenanntes „Heroic“ Golfloch. Hier können Longhitter zum Helden werden. Wenn der Drive hinter dem Fairwaybunker landet, können Sie mit dem zweiten Schlag links blind übers Out das Grün attackieren. Für die Sicherheitsvariante sollte der zweite Schlag am zweiten Plateau zum Liegen kommen, dann ist der dritte Schlag aufs Green keine Herausforderung. Achtung: erhöhtes Grün und ein Bunker vor dem Green.'},
+ {d:23,w:24,t:'Hier ist die Greenmitte die beste Lösung. Mit einem leichten Fade sind Sie immer auf der sicheren Seite, denn rechts befindet sich der Wald und zu kurz sollten Sie auch nicht sein, da Sie sonst in der Waste Area sind.'},
+ {d:31,w:17,t:'Driver im Bag lassen, vorlegen bis zum Bunker, dann wird es sicher keine Schwierigkeiten geben mit Par abzuschließen, vorausgesetzt Sie halten Ihren Ball beim letzten Schlag ins Grün ein wenig mehr links, denn rechts fällt das Gelände in Richtung Grünbunker.'},
+ {d:31,w:18,t:'Die Landezone für einen perfekten zweiten Schlag ist hier auf einen sehr kleinen Teil des Fairways beschränkt. Versuchen Sie den Abschlag möglichst links am Ende des Doglegs zu platzieren. Nur dann kommt der tückische Grünbunker rechts nicht ins Spiel. Wenn Sie sich beim Anspielen des Grüns links halten, sind Sie auf der sicheren Seite.'},
+ {d:16,w:20,t:'Hier entscheidet die richtige Schlägerwahl beim Abschlag. Versuchen Sie die linke Fairwayhälfte des oberen Plateaus zu erreichen, denn nur dann haben Sie freie Sicht auf das Green. Der Schlag aufs Green ist genau abzuschätzen, das Halbinselgreen ist nur 16 m tief.'},
+ {d:25,w:17,t:'Heroic oder strategic? Bei diesem Loch hat man einen schweren Schlag aufs Fairway; zu weit rechts und der zweite Schlag wird von Bäumen behindert, zu weit links droht ein Strafschlag in der Penalty Area. Ideallinie mit dem Driver wäre die Böschungskante zu Ihrer Rechten, mit großer Wahrscheinlichkeit wird Ihr Ball am Fairway zum Liegen kommen. Achtung beim Anspielen des Greens, links ist eine tödliche Zone. Grünmitte wäre hier auf alle Fälle die sicherste Variante.'},
+ {d:28,w:13,t:'Ein wunderschönes Par 3, das rechts von einem Teich bewacht wird. Man sollte sich aber nicht täuschen lassen, denn das Loch hat seine Tücken, Landezonen rund um das Grün hängen nach rechts Richtung Teich. Die Penalty Area links sollten Sie meiden, denn nach dem Drop ist der nächste Schlag eine richtige Herausforderung.'},
+ {d:24,w:20,t:'Überwinden Sie Ihren inneren Schweinehund und lassen Sie die Hölzer stecken. Spielen Sie mit dem Eisen und halten Sie sich an die rechte Fairway-Hälfte. Den zweiten Schlag eher rechts halten, unangenehmer Bunker links vorm Green und das Green bricht ziemlich stark von rechts nach links hinten.'},
+ {d:26,w:16,t:'Hier ist die Greenmitte die beste Lösung. Mit einem leichten Fade sind Sie immer auf der sicheren Seite, denn rechts befindet sich der Wald und zu kurz sollten Sie auch nicht sein.'},
+ {d:30,w:22,t:'557 m, den Driver in die Hand, Mitte Fairway halten und voll durch. Keine Scheu vor den Büschen zu Ihrer Rechten. Die Schwierigkeit ist das 30 m lange Green, das leicht bergauf angespielt wird, daher vielleicht einen Schläger mehr nehmen und auf die Fahnenposition achten.'},
+ {d:28,w:18,t:'Ein schöner Draw bringt Sie für den zweiten Schlag in eine gute Ausgangsposition. Sollten Sie dennoch rechts unten zum Liegen kommen, auch kein Problem. Wenn Sie das Green anspielen, halten Sie sich links, denn rechts fällt das Gelände schon vor dem Green bergab.'},
+ {d:29,w:17,t:'Hier wird Mut belohnt, ein hoher Drive über die Bäume bringt Sie in eine gute Ausgangsposition für den Angriff auf die Fahne. Aber Achtung, der Bunker am rechten Grünrand hat es in sich und die Chancen auf das Par schwinden. Um die Birdiechance zu wahren, sollten Sie darauf achten, dass das richtige Plateau des zweistufigen Greens erwischt wird. Die Damen werden hier bevorzugt, denn der Damenabschlag liegt in einer geraden Linie zum Fairway und zum Grün.'},
+ {d:22,w:16,t:'Obwohl das Green durch eine kleine Erhebung nicht einsehbar ist, ist diese Bahn eine der leichtesten des Platzes. Hier gibt es auch die meisten „Hole in One“. Aber trotz allem sollten Sie sich etwas links halten, denn die Böschung dem rechten Spielbahnrand entlang kann Ihre Chance auf einen guten Score sehr schnell zunichte machen.'}];
 const SCR={1:[100],2:[35,15],3:[30,20,10],4:[25,20,15,10]};
 const M3={stroke:100,stable:100,match:100};
 const F={
@@ -204,7 +252,7 @@ const F={
  green:{n:'Greensome',d:'beide abschlagen, dann abwechselnd',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  chap:{n:'Chapman',d:'Ballwechsel nach dem Abschlag',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  skins:{n:'Skins',d:'Lochgewinn mit Übertrag',ball:'ind',modes:{skins:100},min:2,max:4}};
-const VER='Version 12 · Freunde';
+const VER='Version 13 · Lochbilder';
 const MODE={stroke:'Zählspiel',stable:'Stableford',match:'Matchplay',skins:'Skins'};
 
 /* ===== Hilfen ===== */
@@ -348,8 +396,8 @@ function render(){if(LIVECODE){const tmp=document.createElement('div');tmp.inner
  if(need&&!r){location.hash='#start';return}
  if(v==='rsetup'&&!RG[UI.sg]){location.hash='#range';return}
  if(v==='rspiel'&&!(S.range[S.rcur]&&RG[S.range[S.rcur].game])){location.hash='#range';return}
- const V={gps:vGps,start:vStart,neu:vNew,loch:vHole,karte:vCard,stand:vStand,auswertung:vEval,verlauf:vHist,profil:vProf,range:vRange,rspiel:vRPlay,rsetup:vRSetup,freunde:vFriends,freund:vFriend}[v]||vStart;
- const same=v===LASTV;LASTV=v;const tmp=document.createElement('div');const rt=need||(v==='gps'&&UI.gfr&&r&&!r.fin);tmp.innerHTML=V(r)+(rt?tabs(v,1):['start','gps','range','profil','verlauf','neu','freunde','freund'].includes(v)?tabs(v,0):'');
+ const V={gps:vGps,start:vStart,neu:vNew,loch:vHole,karte:vCard,stand:vStand,auswertung:vEval,verlauf:vHist,profil:vProf,range:vRange,rspiel:vRPlay,rsetup:vRSetup,freunde:vFriends,freund:vFriend,platz:vPlatz}[v]||vStart;
+ const same=v===LASTV;LASTV=v;const tmp=document.createElement('div');const rt=need||(v==='gps'&&UI.gfr&&r&&!r.fin);tmp.innerHTML=V(r)+(rt?tabs(v,1):['start','gps','range','profil','verlauf','neu','freunde','freund','platz'].includes(v)?tabs(v,0):'');
  if(same)morph($('#app'),tmp);else{$('#app').replaceChildren(...tmp.childNodes);window.scrollTo(0,0)}
  if(v==='verlauf')drawChart();
  const st=$('.strip');if(st){const c=st.querySelector('[aria-current=true]');if(c&&(c.offsetLeft<st.scrollLeft||c.offsetLeft+c.offsetWidth>st.scrollLeft+st.clientWidth))st.scrollLeft=c.offsetLeft-st.clientWidth/2}
@@ -381,7 +429,7 @@ const top=(t='')=>{let L='',Rt=t,m=t.match(/^<button data-go="(\w+)">(Zurück|Ru
 function tabs(v,round){const r=S.rounds[S.cur],run=r&&!r.fin;
  const T=round?[['loch','Loch','flag'],['gps','GPS','gps'],['karte','Karte','card'],['stand','Stand','trophy'],['auswertung','Auswertung','hist']]
   :[['start','Start','home'],[run?'loch':'neu','Runde','flag'],['gps','GPS','gps'],['range','Range','range'],['freunde','Freunde','fr'],['profil','Profil','prof']];
- return`<nav class="tabs${round?'':' app'}">${T.map(([k,l,i])=>`<button ${k==='neu'?'data-a="new"':'data-go="'+k+'"'} aria-current="${v===k||(!round&&k==='start'&&v==='verlauf')||(!round&&k==='freunde'&&v==='freund')}">${ico(i)}<span>${l}</span></button>`).join('')}</nav>`}
+ return`<nav class="tabs${round?'':' app'}">${T.map(([k,l,i])=>`<button ${k==='neu'?'data-a="new"':'data-go="'+k+'"'} aria-current="${v===k||(!round&&k==='start'&&(v==='verlauf'||v==='platz'))||(!round&&k==='freunde'&&v==='freund')}">${ico(i)}<span>${l}</span></button>`).join('')}</nav>`}
 function rTitle(r){const f=F[r.fmt];return f.n+(Object.keys(f.modes).length>1?' · '+MODE[r.mode]:'')}
 function rLine(r){const h=r.holes.length===18?'18 Loch':r.holes[0]===1?'Loch 1–9':'Loch 10–18';return`${dDE(r.date)} · ${h} · ${r.players.map(p=>esc(p.name)).join(', ')}`}
 
@@ -409,6 +457,7 @@ function vStart(){const rs=Object.values(S.rounds).sort((a,b)=>(b.date+b.id).loc
  ${curTxt?`<div class="box cur"><div class="row" style="flex-wrap:nowrap"><div class="sp"><b>Laufende Runde</b><div class="mut">${curTxt}</div></div><button class="btn y" data-go="loch">Weiter</button></div></div>`:''}
  <button class="btn p big" data-a="new">Neue Runde starten</button>
  <div class="qg">${tile('gps','gps','GPS-Karte',gc?gc+' von 18 Grüns':'Grüns einmessen')}${tile('range','range','Range Games',rgB.length?'Bestwert '+Math.max(...rgB)+' %':'Training')}${tile('verlauf','hist','Verlauf',hx.n?hx.n+' volle Runden':'Statistik')}${tile('freunde','fr','Freunde',ACC.user?(Object.keys(FR.ids).length?Object.keys(FR.ids).length+(Object.keys(FR.ids).length===1?' Freund':' Freunde'):'Einladen'):'Vergleichen')}</div>
+ <button class="hk" data-go="platz" style="margin-top:10px"><img src="holes/loch1.webp" alt="" width="54" height="77" loading="lazy"><span class="tx"><b>Platz und Lochbilder</b><span>Alle 18 Löcher mit Bild, Tipp und Grünmaßen</span></span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
  ${frFeed()}<h2>Deine Runden</h2>
  ${rs.length?shown.map(r=>{const sc=rScore(r);return`<div class="rl" role="button" tabindex="0" data-a="open" data-v="${esc(r.id)}"><div class="sc1${r.fin?'':' run'}"><b>${sc.v}</b><span>${esc(String(sc.l))}</span></div><div class="d"><b>${esc(rTitle(r))}</b><span class="mut">${rLine(r)}</span>${r.fin?'':'<br><span class="fine">läuft noch</span>'}</div><svg class="chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg><button class="x" aria-label="Runde löschen" data-a="del" data-v="${esc(r.id)}">✕</button></div>`}).join('')+(rs.length>5?`<button class="btn" style="margin-top:10px" data-a="allr">${UI.allr?'Weniger anzeigen':'Alle '+rs.length+' Runden anzeigen'}</button>`:''):'<p class="mut">Noch keine Runde gespeichert. Starte oben deine erste.</p>'}
  <p class="fine" style="margin-top:22px"><span class="pill" id="sync">${esc(SYNC)}</span></p>
@@ -456,6 +505,7 @@ function vHole(r){const C=ctx(r);let i=Math.min(r.at||0,C.N-1);const n=C.hs[i],h
   <div class="c"><small>LOCH</small><span class="n">${n}</span><span>Par ${h.par} · HCP ${h.si}</span></div>
   <button data-a="hole" data-v="${i+1}" aria-label="Nächstes Loch"${i<C.N-1?'':' disabled'}>›</button></div>
  <div class="lens">${tees.map(t=>`<span style="background:${TEES[t].bg};color:${TEES[t].fg}">${TEES[t].c} ${TEES[t].len[n-1]} m</span>`).join('')}</div>
+ ${hkCard(n)}
  <div class="strip">${C.hs.map((x,j)=>`<button data-a="hole" data-v="${j}" class="${x<=9?'yy':'bb'}${ents.every(e=>(r.sc[e.k]||[])[j]!=null)?' f':''}" aria-current="${j===i}">${x}</button>`).join('')}</div>
  ${ents.map(e=>{const c=cell(r,C,e.k,i),g=(r.sc[e.k]||[])[i];const tt=tot(r,C,{ek:[e.k]});return`<div class="ent"><div><div class="nm">${esc(e.name)}${tt.thru?`<span class="tp">${r.mode==='stable'?tt.pts+' P':tt.g?sgn(tt.tp):''}</span>`:''} <span class="dots">${c.s>0?'•'.repeat(c.s):c.s<0?'+'+(-c.s):''}</span></div>
   <div class="info">${esc(e.sub)} · Vorgabe ${C.ph[e.k]}${c.done&&!c.x?` · netto ${c.net}${r.mode==='stable'||r.mode==='stroke'?` · ${c.pts} P`:''}`:''}${c.x?' · gestrichen':''}</div></div>
@@ -651,7 +701,8 @@ function meWatch(){if(MAPW!=null||!('geolocation' in navigator))return;
   {enableHighAccuracy:true,maximumAge:2000,timeout:30000})}
 function meStop(){if(MAPW!=null){navigator.geolocation.clearWatch(MAPW);MAPW=null}ME=null}
 function vGps(r){const n=gpsHole(),h=H[n-1],g=grOf(n),d=gpsDists(n),set=UI.gset,front=n<=9,inR=UI.gfr&&r&&!r.fin;
- const big=k=>`<div class="gd${k==='m'?' m':''}"><span>${GN[k]}</span><b>${d[k]!=null?d[k]:'–'}</b><small>${d[k]!=null?'m':g[k]?'kein GPS':'nicht eingemessen'}</small></div>`;
+ const es=d.m!=null&&!(g.f&&g.b)?Math.round(HI[n-1].d/2):0;if(es){if(!g.f)d.f=Math.max(0,d.m-es);if(!g.b)d.b=d.m+es}
+ const big=k=>`<div class="gd${k==='m'?' m':''}"><span>${GN[k]}</span><b>${d[k]!=null?d[k]:'–'}</b><small>${d[k]!=null?(k!=='m'&&!g[k]?'m · geschätzt':'m'):g[k]?'kein GPS':'nicht eingemessen'}</small></div>`;
  const T=TEES[(r&&inR?r.players[0].tee:S.prof.tee)||'hs'];
  const tgt=TGT&&ME?`Bis zum Messpunkt <b>${Math.round(geoDist(ME,TGT))} m</b>${g.m?` · von dort zur Grünmitte <b>${Math.round(geoDist(TGT,ll(g.m)))} m</b>`:''}`:TGT&&g.m?`Messpunkt bis Grünmitte <b>${Math.round(geoDist(TGT,ll(g.m)))} m</b>`:'';
  return top(inR?`<button data-go="start">Runden</button>`:`<button data-go="start">Zurück</button>`)+`<main class="wrap">
@@ -660,14 +711,34 @@ function vGps(r){const n=gpsHole(),h=H[n-1],g=grOf(n),d=gpsDists(n),set=UI.gset,
   <button data-a="gh" data-v="1" aria-label="Nächstes Loch"${n<18?'':' disabled'}>›</button></div>
   <div class="gds">${big('f')}${big('m')}${big('b')}</div>${(cl=>cl?`<p class="fine" style="text-align:center;margin:6px 0">Schläger zur Mitte: <b>${esc(cl[0])}</b> (${cl[1]} m)</p>`:'')(clubFor(d.m))}
   <div id="map" class="map" data-keep></div>
+  ${hkCard(n)}
   <div class="st" style="padding-top:8px"><p class="fine" style="margin:0">${UI.gerr?esc(UI.gerr):ME?`Dein Standort ist auf etwa ±${Math.round(ME.acc)} m genau${ME.acc>15?' (schwaches Signal, kurz warten)':''}.`:'Suche GPS …'}</p>
   ${tgt?`<p style="margin:6px 0 0">${tgt}</p>`:`<p class="fine" style="margin:6px 0 0">Tipp auf die Karte, um einen Punkt zu messen, z. B. bis zum Bunker oder zur Vorlage.</p>`}</div>
   <div class="st"><h3>Grün einmessen</h3>
   ${set?`<p style="margin:0 0 8px"><b>Tipp jetzt auf der Karte auf ${GN[set]==='Mitte'?'die Grünmitte':GN[set]==='Vorne'?'den vorderen Grünrand':'den hinteren Grünrand'}.</b></p>`:''}
   <div class="chips">${['f','m','b'].map(k=>`<button class="chip" data-a="gset" data-v="${k}" aria-pressed="${set===k}">${GN[k]}${g[k]?' ✓':''}</button>`).join('')}</div>
   <div class="row" style="margin-top:8px"><button class="btn" data-a="ghere"${ME?'':' disabled'}>Ich stehe auf der Grünmitte</button>${g.f||g.m||g.b?`<button class="btn dan" data-a="gclr">Löschen</button>`:''}</div>
-  <p class="fine" style="margin:8px 0 0">Einmal pro Loch auf dem Satellitenbild die Grünmitte und, wenn du willst, den vorderen und hinteren Rand antippen. Wird in deinem Profil gespeichert und gilt dann für jede Runde.</p></div></section>
+  <p class="fine" style="margin:8px 0 0">Einmal pro Loch auf dem Satellitenbild die Grünmitte antippen. Vorne und hinten schätzt die App dann aus der Grüntiefe (Grün ${HI[n-1].d} m tief); genauer wird es, wenn du die Ränder auch antippst. Vergleiche mit dem Lochbild, wo das Grün liegt. Wird in deinem Profil gespeichert und gilt dann für jede Runde.</p></div></section>
  <p class="fine">${grCount()} von 18 Grüns eingemessen · Satellitenbild: Esri, Maxar, Earthstar Geographics · GPS-Genauigkeit am Handy meist 3 bis 5 m</p></main>`}
+function hkCard(n){const h=HI[n-1],t=h.t;
+ return`<button class="hk" data-a="hk" data-v="${n}"><img src="holes/loch${n}.webp" alt="" width="54" height="77" loading="lazy"><span class="tx"><b>Lochbild und Tipp</b><span>${esc(t)}</span><small>Grün ${h.d} m tief · ${h.w} m breit</small></span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>`}
+function holeModal(n){const h=HI[n-1],H1=H[n-1],T=TEES;const m=$('#modal');
+ m.innerHTML=`<div class="modal"><div class="box hm" role="dialog" aria-modal="true" aria-label="Loch ${n}">
+ <div class="hmh ${n<=9?'y':'b'}"><button data-hm="${n-1}" aria-label="Vorheriges Loch"${n>1?'':' disabled'}>‹</button><div><b>Loch ${n}</b><span>Par ${H1.par} · HCP ${H1.si}</span></div><button data-hm="${n+1}" aria-label="Nächstes Loch"${n<18?'':' disabled'}>›</button></div>
+ <div class="hmb"><img src="holes/loch${n}.webp" alt="Lochbild Loch ${n}" width="378" height="540">
+ <div class="lens">${Object.values(T).map(t=>`<span style="background:${t.bg};color:${t.fg}">${t.c} ${t.len[n-1]} m</span>`).join('')}</div>
+ <p class="hmg"><b>Grün</b> ${h.d} m tief · ${h.w} m breit</p><p>${esc(h.t)}</p>
+ <p class="fine">Zahlen im Bild: Meter vom jeweiligen Abschlag bzw. bis zum Grün laut Club-Website. Längen oben von der Scorekarte.</p></div>
+ <div class="row"><span class="sp"></span><button class="btn p" data-m="0">Schließen</button></div></div></div>`;
+ m.onclick=e=>{const b=e.target.closest('[data-hm]');if(b){if(!b.disabled)holeModal(+b.dataset.hm);return}if(!e.target.closest('[data-m]')&&e.target.closest('.box'))return;m.innerHTML=''}}
+function vPlatz(){return top(`<button data-go="start">Zurück</button>`)+`<main class="wrap"><h1>Platz Gut Freiberg</h1>
+ <p class="mut" style="margin-top:0">18 Löcher · Par 72 · Tipp auf ein Loch für Bild, Längen und Tipp vom Club.</p>
+ <div class="hl">${H.map(h=>`<button class="hlt" data-a="hk" data-v="${h.n}"><img src="holes/loch${h.n}.webp" alt="" width="378" height="540" loading="lazy"><span><b>${h.n}</b> Par ${h.par}</span></button>`).join('')}</div>
+ <h2>Übersicht</h2><div class="box" style="padding:8px"><img src="holes/platz.webp" alt="Platzplan Gut Freiberg mit allen 18 Bahnen, Clubhaus, Driving Range und WCs" style="width:100%;height:auto;display:block;border-radius:12px"></div>
+ <h2>Markierungen</h2><div class="box"><p style="margin-top:0"><b>Abschläge:</b> Herren gelb und weiß, Damen rot und blau, Kids gold.</p>
+ <p><b>Entfernungen am Abschlag</b> gelten bis Grünmitte.</p>
+ <p style="margin-bottom:0"><b>Pflöcke und Bodenmarkierungen</b> gelten bis Grünanfang: grüner Pfahl mit 1 weißen Ring = 100 m, 2 Ringe = 150 m, 3 Ringe = 200 m (links und rechts der Bahn).</p></div>
+ <p class="fine">Lochbilder, Tipps und Platzplan von der Website des Golfclubs Gut Freiberg.</p></main>`}
 function grCount(){const G=S.prof.gr||{};return H.filter(h=>G[h.n]&&G[h.n].m).length}
 function mapFit(force){if(!MAP)return;const n=gpsHole(),g=grOf(n),pts=[];if(ME)pts.push([ME.lat,ME.lon]);for(const k of['f','m','b'])if(g[k])pts.push(g[k]);
  const key=n+'|'+(!!ME)+'|'+(!!g.m);if(!force&&MAPFIT===key)return;MAPFIT=key;
@@ -983,6 +1054,7 @@ const R=()=>S.rounds[S.cur];
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){if(g.dataset.go==='gps'){UI.gfr=!!g.closest('.tabs:not(.app)');TGT=null}if(location.hash==='#'+g.dataset.go)render();else location.hash='#'+g.dataset.go;return}
  const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,v=b.dataset.v,r=R();
  if(frClick(a,v,b))return;
+ if(a==='hk'){holeModal(+v);return}
  if(a==='new'){DRAFT=newDraft();location.hash='#neu';if(location.hash==='#neu')render();return}
  if(a==='fmt'){const f=F[v];DRAFT.fmt=v;DRAFT.mode=Object.keys(f.modes)[0];DRAFT.allow=null;DRAFT.ov={};if(f.ts)DRAFT.players.forEach((p,i)=>p.team=i<f.ts?'A':'B');return render()}
  if(a==='mode'){DRAFT.mode=v;DRAFT.allow=null;DRAFT.ov={};return render()}

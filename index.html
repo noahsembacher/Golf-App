@@ -351,17 +351,17 @@ function scConv(r){if(!r||!Array.isArray(r.H))return null;const N=r.H.length,T={
  (r.T||[]).forEach((t,j)=>{let k=(t.c[0]+(t.name||'x')[0]).toLowerCase().replace(/[^a-z]/g,'x');while(used[k])k+=j;used[k]=1;T[k]={name:t.name,c:t.c,cr:t.cr,sl:t.sl,len:t.len}});
  const si=r.H.map(h=>h[1]),okSi=si.every(x=>x)&&new Set(si).size===N;let H=r.H.map((h,i)=>({n:i+1,par:h[0],si:h[1]}));
  if(okSi){const ord=[...si].sort((a,b)=>a-b);H.forEach(h=>h.si=ord.indexOf(h.si)+1)}else H.forEach((h,i)=>h.si=i+1);
- return{n:r.n,N,H,TEES:T,src:r.src,at:r.at,ok:r.ok,upd:Date.parse(r.at)||0,repo:1}}
+ return{n:r.n,N,H,TEES:T,src:r.src,at:r.at,ok:r.ok,upd:Date.parse(r.at)||0,repo:1,siUnk:!okSi}}
 function crsBuild(id){const s0=lsGet('gf-cs-'+id),r0=scConv(lsGet('gf-cr-'+id)),s=s0&&(!r0||(s0.upd||0)>=r0.upd)?s0:r0||s0,o=lsGet('gf-co-'+id),e=(CLIST&&CLIST.list||[]).find(x=>x.id===id)||(S.prof.crsl||{})[id]||{};
  const lay=o&&o.layouts&&o.layouts[0],oh=lay?lay.holes:[],gr={},line={};const poly={};for(const h of oh){if(h.gr){gr[h.n]={f:h.gr.f,m:h.gr.m,b:h.gr.b};if(h.gr.p)poly[h.n]=h.gr.p}if(h.line)line[h.n]=h.line}
  const c={id,n:(s&&s.n)||(o&&o.n)||e.n||'Golfplatz',city:(s&&s.city)||e.city||'',lat:(o&&o.lat)||e.lat||47.5,lon:(o&&o.lon)||e.lon||14.5,web:e.web||'',gr,line,poly,osm:!!o,osmH:oh.length};
  let N=s&&(s.N===9||s.N===18)?s.N:oh.length>=18?18:oh.length>=9?9:18;
- if(s&&Array.isArray(s.H)&&s.H.length===N){c.H=s.H.map((h,i)=>({n:i+1,par:Math.min(6,Math.max(3,+h.par||4)),si:+h.si||i+1}));c.TEES=okTees(s.TEES,N);c.shared=true;if(s.repo)c.sc={src:s.src,at:s.at,ok:s.ok};if(c.TEES&&Object.values(c.TEES).every(t=>!t.cr)){const par=c.H.reduce((a,h)=>a+h.par,0)*(N===9?2:1);for(const t of Object.values(c.TEES)){t.cr=par;t.sl=113}c.noCR=true}}
+ if(s&&Array.isArray(s.H)&&s.H.length===N){c.H=s.H.map((h,i)=>({n:i+1,par:Math.min(6,Math.max(3,+h.par||4)),si:+h.si||i+1}));c.TEES=okTees(s.TEES,N);c.shared=true;if(s.siUnk)c.siUnk=true;if(s.repo)c.sc={src:s.src,at:s.at,ok:s.ok};if(c.TEES&&Object.values(c.TEES).every(t=>!t.cr)){const par=c.H.reduce((a,h)=>a+h.par,0)*(N===9?2:1);for(const t of Object.values(c.TEES)){t.cr=par;t.sl=113}c.noCR=true}}
  if(!c.H){const by={};for(const h of oh)by[h.n]=h;c.H=Array.from({length:N},(_,i)=>{const h=by[i+1]||{};return{n:i+1,par:h.par>=3&&h.par<=6?h.par:4,si:h.si>=1&&h.si<=N?h.si:null}});
   c.parOK=c.H.every((h,i)=>by[i+1]&&by[i+1].par);const sis=c.H.map(h=>h.si);if(sis.some(x=>x==null)||new Set(sis).size!==N){c.H.forEach((h,i)=>h.si=i+1);c.siUnk=true}else c.siOK=true}
  if(!c.TEES){const by={};for(const h of oh)by[h.n]=h;const par=c.H.reduce((a,h)=>a+h.par,0)*(N===9?2:1);c.TEES={s:tee('Standard','Gelb',par,113,c.H.map(h=>(by[h.n]&&by[h.n].len)||0))};c.noCR=true}
  c.ok=!!c.shared;const md=(lsGet('gf-cr-'+id)||{}).media;if(md){if(md.hi&&md.hi.length===c.H.length){c.hi=md.hi;c.img=n=>md.dir+'loch'+n+'.webp';c.wide=!!md.wide}if(md.plan)c.plan=md.plan;if(md.legend)c.legend=md.legend;if(md.facts)c.facts=md.facts;if(md.src)c.msrc=md.src}return c}
-function crsGet(id){if(!id||!CRS[id]&&id[0]!=='n'&&id[0]!=='w'&&id[0]!=='r')return CRS.freiberg;return CRS[id]||CC[id]||(CC[id]=crsBuild(id))}
+function crsGet(id){if(!id||!CRS[id]&&id[0]!=='n'&&id[0]!=='w'&&id[0]!=='r'&&id[0]!=='x')return CRS.freiberg;return CRS[id]||CC[id]||(CC[id]=crsBuild(id))}
 function crsOf(r){return r&&r.cs&&Array.isArray(r.cs.H)?r.cs:crsGet(r&&r.crs)}
 function useCrs(c){H=c.H;TEES=c.TEES;if(CUR!==c){CUR=c;OSM=c.poly&&Object.keys(c.poly).length?{g:c.poly,map:Object.fromEntries(Object.keys(c.poly).map(k=>[k,k]))}:null}return c}
 function profCrs(){return crsGet(S.prof.crs)}
@@ -426,7 +426,7 @@ function vPlatz(){crsEnsure();const c=useCrs(profCrs()),N=c.H.length,par=crsPar(
   :`<div id="cmap" class="map" data-keep style="height:420px"></div><p class="fine">${Object.keys(c.line||{}).length?'Bahnen (gelb, mit Nummer) und Grüns aus OpenStreetMap auf dem Satellitenbild.':'Satellitenbild vom Platz. Die Bahnen sind in OpenStreetMap für diesen Platz noch nicht eingezeichnet.'}</p>`}
  <h2>Löcher</h2><p class="fine" style="margin-top:0">Tipp auf ein Loch für ${c.hi?'Lochbild, Längen und Grünmaße':'Längen und die Bahn auf dem Satellitenbild'}.</p><div class="hl${c.wide?' wide':''}">${H.map((h,i)=>c.hi?`<button class="hlt" data-a="hk" data-v="${h.n}"><img src="${c.img(h.n)}" alt="" width="378" height="540" loading="lazy"><span><b>${h.n}</b> Par ${h.par}</span></button>`:`<button class="hlt hn" data-a="hk" data-v="${h.n}"><b class="hnn">${h.n}</b><span>${CRS[c.id]||c.shared||c.parOK?'Par '+h.par:''}${(TL[0]&&TL[0].len[i])?' · '+TL[0].len[i]+' m':''}</span></button>`).join('')}</div>
  <h2>Scorekarte</h2><div class="scroll"><table class="lb"><thead><tr><th style="text-align:left">Loch</th><th>Par</th><th>HCP</th>${TL.map(t=>`<th style="background:${t.bg};color:${t.fg}">${esc(t.c)}</th>`).join('')}</tr></thead><tbody>
-  ${H.map((h,i)=>`<tr><td style="text-align:left"><b>${h.n}</b></td><td>${h.par}</td><td>${c.noCR&&!c.siOK&&!c.shared?'–':h.si}</td>${TL.map(t=>`<td>${t.len[i]||'–'}</td>`).join('')}</tr>`).join('')}
+  ${H.map((h,i)=>`<tr><td style="text-align:left"><b>${h.n}</b></td><td>${h.par}</td><td>${c.siUnk||c.noCR&&!c.siOK&&!c.shared?'–':h.si}</td>${TL.map(t=>`<td>${t.len[i]||'–'}</td>`).join('')}</tr>`).join('')}
   <tr><td style="text-align:left"><b>Summe</b></td><td><b>${par}</b></td><td></td>${TL.map(t=>`<td><b>${t.len.every(Boolean)?t.len.reduce((a,b)=>a+b,0):'–'}</b></td>`).join('')}</tr></tbody></table></div>
  ${status}
  ${cr.length?`<h2>Course Rating und Slope</h2><div class="scroll"><table class="lb"><thead><tr><th>Abschlag</th><th>Farbe</th><th>Länge</th><th>CR</th><th>Slope</th></tr></thead><tbody>${cr.map(t=>`<tr><td style="text-align:left">${esc(t.name)}</td><td style="text-align:left">${esc(t.c)}</td><td>${t.len.reduce((a,b)=>a+b,0)||'–'} m</td><td>${(+t.cr).toFixed(1).replace('.',',')}</td><td>${t.sl}</td></tr>`).join('')}</tbody></table></div>`:''}
@@ -489,7 +489,7 @@ const F={
  green:{n:'Greensome',d:'beide abschlagen, dann abwechselnd',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  chap:{n:'Chapman',d:'Ballwechsel nach dem Abschlag',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  skins:{n:'Skins',d:'Lochgewinn mit Übertrag',ball:'ind',modes:{skins:100},min:2,max:4}};
-const VER='Version 17.14 · Klöch';
+const VER='Version 17.15 · Klöch Südkurs';
 const MODE={stroke:'Zählspiel',stable:'Stableford',match:'Matchplay',skins:'Skins'};
 
 /* ===== Hilfen ===== */

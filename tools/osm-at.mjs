@@ -87,6 +87,8 @@ for (const c of courses) {
   list.push(entry);
   if (layouts.length) writeFileSync(`data/at/c/${c.id}.json`, JSON.stringify({ id: c.id, n: entry.n, lat: entry.lat, lon: entry.lon, b: c.b.map(x => +x.toFixed(5)), layouts }));
 }
+// Plätze, die OSM nicht als eigenen Platz kennt (z. B. Zweitplatz eines Clubs)
+try { for (const e of JSON.parse(readFileSync('data/at/extra.json', 'utf8'))) if (!list.some(x => x.id === e.id)) list.push(e); } catch (e) {}
 list.sort((a, b) => a.n.localeCompare(b.n, 'de'));
 writeFileSync('data/at/courses.json', JSON.stringify({ src: 'OpenStreetMap-Mitwirkende, ODbL', at: new Date().toISOString().slice(0, 10), list }));
 console.log('Plätze', list.length, 'mit Löchern', list.filter(x => x.h).length, 'Löcher', holes.length, 'Grüns', greens.length);

@@ -902,7 +902,7 @@ function gpsBox(C,i){if(!('geolocation' in navigator))return'';
    und werden so mit dem Konto synchronisiert. Ohne eingemessene Grüns zeigt die Karte Standort und Messpunkt. */
 const CLUB={lat:47.1268,lon:15.6705}; // Clubhaus Gut Freiberg (Freiberg 32, Gleisdorf), Startansicht und Suchmitte für OpenStreetMap
 const GN={f:'Vorne',m:'Mitte',b:'Hinten'};
-let MAP=null,MAPL=null,MAPW=null,ME=null,TGT=null,MAPFIT=null;
+let MAPR=0,MAP=null,MAPL=null,MAPW=null,ME=null,TGT=null,MAPFIT=null;
 function loadLF(){return new Promise((ok,no)=>{if(window.L)return ok();const c=document.createElement('link');c.rel='stylesheet';c.href='vendor/leaflet.css';document.head.appendChild(c);
  const s=document.createElement('script');s.src='vendor/leaflet.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 function gpsHole(){const r=S.rounds[S.cur];if(UI.gfr&&r&&!r.fin){const C=ctx(r);return C.hs[Math.min(r.at||0,C.N-1)]}return Math.min(UI.gh||1,H.length)}
@@ -975,17 +975,17 @@ function mapSync(){const el=$('#map');if(!el){return}
  if(MAP&&MAP.getContainer()!==el){MAP.remove();MAP=null;MAPL=null;MAPFIT=null}
  if(!MAP){MAP=L.map(el,{zoomControl:false,attributionControl:true,tap:true,zoomAnimation:false});L.control.zoom({position:'topright'}).addTo(MAP);
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:19,maxZoom:20,attribution:'Esri, Maxar, Earthstar Geographics'}).addTo(MAP);
-  MAP.attributionControl.setPrefix(false);MAPL=L.layerGroup().addTo(MAP);
+  MAP.attributionControl.setPrefix(false);MAPL=L.layerGroup().addTo(MAP);const _al=MAPL.addLayer.bind(MAPL);MAPL.addLayer=l=>{try{return _al(l)}catch(e){try{MAPL.removeLayer(l)}catch(_){}if(!MAPR){MAPR=setTimeout(()=>{MAPR=0;if(LASTV==='gps')mapSync()},400)}return MAPL}};
   MAP.on('click',e=>{const p=[+e.latlng.lat.toFixed(7),+e.latlng.lng.toFixed(7)];if(UI.gset){grSet(gpsHole(),UI.gset,p);UI.gset=null}else TGT={lat:p[0],lon:p[1]};render()});
   mapFit(true)}
  try{
  MAPL.clearLayers();const n=gpsHole(),g=gE(n),ln=(CUR.line||{})[n];if(ln)L.polyline(ln,{color:'#f6e500',weight:2,opacity:.75,dashArray:'4 6',interactive:false}).addTo(MAPL);
- if(OSM&&OSM.g)for(const id in OSM.g){const p=OSM.g[id];L.polygon(p,p===g.poly?{color:'#f6e500',weight:2,fillOpacity:.08,interactive:false}:{color:'#fff',weight:1,opacity:.5,fill:false,interactive:false}).addTo(MAPL)}
  if(ME){L.circle([ME.lat,ME.lon],{radius:ME.acc,color:'#4aa3ff',weight:1,fillOpacity:.12,interactive:false}).addTo(MAPL);L.circleMarker([ME.lat,ME.lon],{radius:8,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(MAPL)}
  for(const k of['f','m','b'])if(g[k])L.circleMarker(g[k],{radius:k==='m'?9:6,color:'#fff',weight:2,fillColor:k==='m'?'#f2c230':'#e2414b',fillOpacity:1,interactive:false}).bindTooltip(GN[k],{permanent:k==='m',direction:'top',offset:[0,-8]}).addTo(MAPL);
  if(ME&&g.m){L.polyline([[ME.lat,ME.lon],g.m],{color:'#fff',weight:2,dashArray:'6 6',interactive:false}).addTo(MAPL)}
  if(TGT){L.circleMarker([TGT.lat,TGT.lon],{radius:7,color:'#fff',weight:2,fillColor:'#2f8f4e',fillOpacity:1,interactive:false}).addTo(MAPL);
   const lines=[];if(ME)lines.push([[ME.lat,ME.lon],[TGT.lat,TGT.lon]]);if(g.m)lines.push([[TGT.lat,TGT.lon],g.m]);lines.forEach(l=>L.polyline(l,{color:'#9be7b0',weight:2,interactive:false}).addTo(MAPL))}
+ if(OSM&&OSM.g)for(const id in OSM.g){const p=OSM.g[id];L.polygon(p,p===g.poly?{color:'#f6e500',weight:2,fillOpacity:.08,interactive:false}:{color:'#fff',weight:1,opacity:.5,fill:false,interactive:false}).addTo(MAPL)}
  }catch(e){setTimeout(()=>{if(LASTV==='gps')mapSync()},300)}
  setTimeout(()=>MAP&&MAP.invalidateSize(),0);mapFit(false)}
 function grSet(n,k,p){let G;if(CUR.id==='freiberg')G=S.prof.gr=Object.assign({},S.prof.gr||{});else{const A=S.prof.grc=Object.assign({},S.prof.grc||{});G=A[CUR.id]=Object.assign({},A[CUR.id]||{})}G[n]=Object.assign({},G[n]||{});if(p)G[n][k]=p;else delete G[n][k];S.prof.upd=Date.now();saveLocal();queue('profil')}

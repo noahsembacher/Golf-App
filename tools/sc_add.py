@@ -7,18 +7,26 @@ ok=1: vollständig von der Club-Website übernommen; ok=0: ungeprüft/unvollstä
 import json, sys, os, glob
 COL = {'Weiß','Gelb','Blau','Rot','Schwarz','Orange','Grün','Gold'}
 d = json.load(open(sys.argv[1]))
-N = len(d['H']); assert N in (9, 18), N
-for p, s in d['H']:
+if 'H' not in d:  # nur Bilder (Lageplan), keine Scorekarte
+    assert d.get('media'), 'weder H noch media'
+    d['H'] = None
+N = len(d['H'] or [None]*9); assert N in (9, 18), N
+for p, s in (d['H'] or []):
     assert 3 <= p <= 6, p
     assert s is None or 1 <= s <= 18, s
-si = [s for _, s in d['H'] if s]
+si = [s for _, s in (d['H'] or []) if s]
 assert len(si) == len(set(si)), 'HCP doppelt'
-for t in d['T']:
+for t in d.get('T', []):
     assert t['c'] in COL, t['c']
     assert len(t['len']) == N, (t['c'], len(t['len']))
     if t.get('cr') is not None: assert 50 <= t['cr'] <= 85 and 55 <= t['sl'] <= 155, t
 os.makedirs('data/at/sc', exist_ok=True)
+if d['H'] is None: d.pop('H')
 json.dump(d, open(f"data/at/sc/{d['id']}.json", 'w'), ensure_ascii=False, separators=(',', ':'))
-ids = sorted(os.path.basename(f)[:-5] for f in glob.glob('data/at/sc/*.json') if not f.endswith('index.json'))
+ids = []
+for f in sorted(glob.glob('data/at/sc/*.json')):
+    if f.endswith('index.json'): continue
+    i = os.path.basename(f)[:-5]
+    ids.append(i if json.load(open(f)).get('H') else 'm:' + i)
 json.dump(ids, open('data/at/sc/index.json', 'w'))
-print(d['n'], 'Par', sum(p for p, _ in d['H']), {t['c'] + ' ' + t['name']: sum(t['len']) for t in d['T']})
+print(d['n'], 'Par', sum(p for p, _ in (d.get('H') or [])), {t['c'] + ' ' + t['name']: sum(t['len']) for t in d.get('T', [])})

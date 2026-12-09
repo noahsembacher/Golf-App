@@ -375,7 +375,7 @@ function crsListLoad(force){fetch('data/at/sc/index.json',{cache:'no-cache'}).th
  return fetch('data/at/courses.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{if(j&&Array.isArray(j.list)){CLIST=j;lsSet('gf-clist',j)}return CLIST},()=>CLIST)}
 function crsDetailLoad(id){if(CRS[id])return crsOsmLoad(CRS[id]);const jobs=[];
  if(!fresh(lsGet('gf-co-'+id))&&/^[nwr]\d+$/.test(id))jobs.push(fetch('data/at/c/'+id+'.json').then(r=>r.ok?r.json():null).then(j=>{if(j){j._t=Date.now();lsSet('gf-co-'+id,j)}},()=>{}));
- if(SCIDX.includes(id)&&!fresh(lsGet('gf-cr-'+id)))jobs.push(fetch('data/at/sc/'+id+'.json').then(r=>r.ok?r.json():null).then(j=>{if(j){j._t=Date.now();lsSet('gf-cr-'+id,j)}},()=>{}));
+ if((SCIDX.includes(id)||SCIDX.includes('m:'+id))&&!fresh(lsGet('gf-cr-'+id)))jobs.push(fetch('data/at/sc/'+id+'.json').then(r=>r.ok?r.json():null).then(j=>{if(j){j._t=Date.now();lsSet('gf-cr-'+id,j)}},()=>{}));
  if(FB&&ACC.user)jobs.push(FB.d('courses/'+id).get().then(d=>{if(d&&d.j)try{lsSet('gf-cs-'+id,JSON.parse(d.j))}catch(e){}},()=>{}));
  return Promise.all(jobs).then(()=>{delete CC[id]})}
 /* Welche Plätze schon eine geteilte Scorekarte haben */
@@ -419,12 +419,12 @@ function vPlatz(){crsEnsure();const c=useCrs(profCrs()),N=c.H.length,par=crsPar(
  const status=CRS[c.id]?'':`<div class="box"><b>${c.shared?(c.sc&&!c.sc.ok?'Scorekarte (ungeprüft)':'Scorekarte vorhanden'):'Scorekarte fehlt noch'}</b><p class="mut" style="margin:4px 0 10px">${c.sc?`${/^https?:/.test(c.sc.src||'')?`Übernommen von der <a href="${esc(c.sc.src)}" target="_blank" rel="noopener">Website des Clubs</a>`:`Quelle: ${esc(c.sc.src||'unbekannt')}`}, Stand ${dDE(c.sc.at)}.${c.sc.ok?'':' Nicht alle Werte waren dort zu finden.'}${c.noCR?' Course Rating und Slope standen nicht dabei.':''} Fehler gefunden? Einfach korrigieren.`:c.shared?'Von einem Spieler der App eingetragen. Fehler gefunden? Einfach korrigieren.':c.osmH?`Aus OpenStreetMap: ${c.osmH} Bahnen${c.parOK?' mit Par':''}${c.siOK?' und Handicap':''}. Course Rating und Slope fehlen, die Netto-Wertung ist deshalb nur ungefähr.`:'Für diesen Platz gibt es noch keine Bahnen. Trag Par, Handicap und Längen von der Scorekarte ein, dann klappt alles wie gewohnt.'}</p>
   <button class="btn${c.shared?'':' p'}" data-a="cedit">${c.shared?'Scorekarte bearbeiten':'Scorekarte eintragen'}</button>${ACC.user?'':'<p class="fine">Zum Teilen mit allen bitte im Profil anmelden.</p>'}</div>`;
  return top(`<button data-go="start">Zurück</button>`)+`<main class="wrap"><div class="row" style="flex-wrap:nowrap;align-items:center"><h1 class="sp" style="margin-bottom:6px">${esc(c.n)}</h1>${star(c.id)}</div>
- <p class="mut" style="margin-top:0">${esc(c.city)}${c.city?' · ':''}${N} Löcher · Par ${par}${lens.length?' · '+(Math.min(...lens)===Math.max(...lens)?lens[0]:Math.min(...lens)+'–'+Math.max(...lens))+' m':''}</p>
+ <p class="mut" style="margin-top:0">${esc(c.city)}${c.city?' · ':''}${CRS[c.id]||c.shared||c.parOK?`${N} Löcher · Par ${par}`:'Scorekarte fehlt noch'}${lens.length?' · '+(Math.min(...lens)===Math.max(...lens)?lens[0]:Math.min(...lens)+'–'+Math.max(...lens))+' m':''}</p>
  <div class="row"><button class="btn" data-go="plaetze">Anderen Platz wählen</button>${c.web?`<a class="btn" href="${esc(/^https?:/.test(c.web)?c.web:'https://'+c.web)}" target="_blank" rel="noopener">Website</a>`:''}</div>
  ${UI.cmsg?`<p class="fine" style="color:var(--r)">${esc(UI.cmsg)}</p>`:''}
  <h2>Platzplan</h2>${c.plan?`<div class="box" style="padding:8px"><img src="${c.plan}" alt="Platzplan ${esc(c.n)}" style="width:100%;height:auto;display:block;border-radius:12px">${c.legend?`<p class="fine" style="margin:8px 4px 0">${esc(c.legend)}</p>`:''}</div>`
   :`<div id="cmap" class="map" data-keep style="height:420px"></div><p class="fine">${Object.keys(c.line||{}).length?'Bahnen (gelb, mit Nummer) und Grüns aus OpenStreetMap auf dem Satellitenbild.':'Satellitenbild vom Platz. Die Bahnen sind in OpenStreetMap für diesen Platz noch nicht eingezeichnet.'}</p>`}
- <h2>Löcher</h2><p class="fine" style="margin-top:0">Tipp auf ein Loch für ${c.hi?'Lochbild, Längen und Grünmaße':'Längen und die Bahn auf dem Satellitenbild'}.</p><div class="hl${c.wide?' wide':''}">${H.map((h,i)=>c.hi?`<button class="hlt" data-a="hk" data-v="${h.n}"><img src="${c.img(h.n)}" alt="" width="378" height="540" loading="lazy"><span><b>${h.n}</b> Par ${h.par}</span></button>`:`<button class="hlt hn" data-a="hk" data-v="${h.n}"><b class="hnn">${h.n}</b><span>Par ${h.par}${(TL[0]&&TL[0].len[i])?' · '+TL[0].len[i]+' m':''}</span></button>`).join('')}</div>
+ <h2>Löcher</h2><p class="fine" style="margin-top:0">Tipp auf ein Loch für ${c.hi?'Lochbild, Längen und Grünmaße':'Längen und die Bahn auf dem Satellitenbild'}.</p><div class="hl${c.wide?' wide':''}">${H.map((h,i)=>c.hi?`<button class="hlt" data-a="hk" data-v="${h.n}"><img src="${c.img(h.n)}" alt="" width="378" height="540" loading="lazy"><span><b>${h.n}</b> Par ${h.par}</span></button>`:`<button class="hlt hn" data-a="hk" data-v="${h.n}"><b class="hnn">${h.n}</b><span>${CRS[c.id]||c.shared||c.parOK?'Par '+h.par:''}${(TL[0]&&TL[0].len[i])?' · '+TL[0].len[i]+' m':''}</span></button>`).join('')}</div>
  <h2>Scorekarte</h2><div class="scroll"><table class="lb"><thead><tr><th style="text-align:left">Loch</th><th>Par</th><th>HCP</th>${TL.map(t=>`<th style="background:${t.bg};color:${t.fg}">${esc(t.c)}</th>`).join('')}</tr></thead><tbody>
   ${H.map((h,i)=>`<tr><td style="text-align:left"><b>${h.n}</b></td><td>${h.par}</td><td>${c.noCR&&!c.siOK&&!c.shared?'–':h.si}</td>${TL.map(t=>`<td>${t.len[i]||'–'}</td>`).join('')}</tr>`).join('')}
   <tr><td style="text-align:left"><b>Summe</b></td><td><b>${par}</b></td><td></td>${TL.map(t=>`<td><b>${t.len.every(Boolean)?t.len.reduce((a,b)=>a+b,0):'–'}</b></td>`).join('')}</tr></tbody></table></div>
@@ -489,7 +489,7 @@ const F={
  green:{n:'Greensome',d:'beide abschlagen, dann abwechselnd',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  chap:{n:'Chapman',d:'Ballwechsel nach dem Abschlag',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  skins:{n:'Skins',d:'Lochgewinn mit Übertrag',ball:'ind',modes:{skins:100},min:2,max:4}};
-const VER='Version 17.5 · Bad Waltersdorf';
+const VER='Version 17.6 · Kobaldhof';
 const MODE={stroke:'Zählspiel',stable:'Stableford',match:'Matchplay',skins:'Skins'};
 
 /* ===== Hilfen ===== */

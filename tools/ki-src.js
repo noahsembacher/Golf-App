@@ -4,13 +4,13 @@
 // Einstellungen optional in window.MARSHAL_KI_CFG = {modelle:[...], recaptcha:'<Fraud-Defense-Schlüssel (Web, punktebasiert) für App Check>', v3:false}.
 import {initializeApp} from 'firebase/app';
 import {getAI, getGenerativeModel, GoogleAIBackend} from 'firebase/ai';
-import {initializeAppCheck, ReCaptchaV3Provider, ReCaptchaEnterpriseProvider} from 'firebase/app-check';
+import {initializeAppCheck, getToken, ReCaptchaV3Provider, ReCaptchaEnterpriseProvider} from 'firebase/app-check';
 
 const cfg = window.MARSHAL_KI_CFG || {};
 const MODELLE = cfg.modelle || ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
 const app = initializeApp(window.FB_CONFIG, 'marshal');
 // Fraud Defense (früher reCAPTCHA Enterprise) ist Standard; v3 nur, wenn cfg.v3 gesetzt ist. Token nur bei Bedarf (spart Gratis-Kontingent).
-if (cfg.recaptcha) initializeAppCheck(app, {provider: cfg.v3 ? new ReCaptchaV3Provider(cfg.recaptcha) : new ReCaptchaEnterpriseProvider(cfg.recaptcha), isTokenAutoRefreshEnabled: false});
+const ac = !cfg.recaptcha ? null : initializeAppCheck(app, {provider: cfg.v3 ? new ReCaptchaV3Provider(cfg.recaptcha) : new ReCaptchaEnterpriseProvider(cfg.recaptcha), isTokenAutoRefreshEnabled: false});
 const ai = getAI(app, {backend: new GoogleAIBackend()});
 
 function system() {
@@ -28,16 +28,24 @@ Themen, die die App schon offline erklärt (zur Orientierung):
 ${liste}`;
 }
 
-async function ask(frage, k) {
+const frist = (p, ms, msg) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(msg)), ms))]);
+async function ask(frage, k, schritt) {
+  const step = t => { try { schritt && schritt(t) } catch (e) {} };
+  if (ac) {
+    step('Sicherheitsprüfung (App Check) …');
+    try { await frist(getToken(ac, false), 20000, 'Schritt 1: Die Sicherheitsprüfung (App Check / Fraud Defense) antwortet nicht.') }
+    catch (e) { console.error('Marshal App Check', e); throw new Error((/Schritt 1/.test(e.message) ? '' : 'Schritt 1 App Check: ') + (e.code ? e.code + ' ' : '') + e.message) }
+  }
+  step('Der Marshal schlägt nach …');
   const text = (k && k.platz ? `Platz: ${k.platz}\n` : '') + `Frage: ${frage}`;
   let last;
   for (const m of MODELLE) {
     try {
       const model = getGenerativeModel(ai, {model: m, systemInstruction: system(), generationConfig: {temperature: 0.2, maxOutputTokens: 700}});
-      const r = await model.generateContent(text);
+      const r = await frist(model.generateContent(text), 45000, 'Schritt 2: Die KI (' + m + ') antwortet nicht.');
       const t = r.response.text();
       if (t && t.trim()) return t.trim();
-    } catch (e) { last = e; if (!/not found|404|model/i.test(String(e && e.message))) throw e }
+    } catch (e) { console.error('Marshal KI', m, e); last = e; if (!/not found|404|model/i.test(String(e && e.message))) throw e }
   }
   throw last || new Error('Keine Antwort');
 }

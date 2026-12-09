@@ -3,22 +3,23 @@
 import { writeFileSync, mkdirSync, rmSync, readFileSync } from 'node:fs';
 
 const Q = `[out:json][timeout:600];
-area["ISO3166-1"="AT"][admin_level=2]->.a;
+area(id:3600016239)->.a;
 nwr["leisure"="golf_course"](area.a);
 out tags center bb;
 way["golf"~"^(hole|green)$"](area.a);
 out tags geom;`;
-const EPS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+const EPS = ['https://overpass-api.de/api/interpreter', 'https://lz4.overpass-api.de/api/interpreter', 'https://z.overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 
 async function load() {
   if (process.env.OSM_FILE) return JSON.parse(readFileSync(process.env.OSM_FILE, 'utf8')).elements;
-  for (let round = 0; round < 3; round++) for (const ep of EPS) {
+  for (let round = 0; round < 4; round++) for (const ep of EPS) {
     try {
-      const r = await fetch(ep, { method: 'POST', body: new URLSearchParams({ data: Q }), headers: { 'User-Agent': 'birdie-book-course-builder' } });
-      if (r.ok) { const j = await r.json(); if (j.elements && j.elements.length) return j.elements; }
-      console.log(ep, r.status);
-    } catch (e) { console.log(ep, String(e)); }
-    await new Promise(s => setTimeout(s, 15000));
+      const r = await fetch(ep, { method: 'POST', body: new URLSearchParams({ data: Q }).toString(), headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'BirdieBook-CourseBuilder/1.0 (+https://github.com/noahsembacher/golf-app)', 'Accept': 'application/json' } });
+      const t = await r.text();
+      if (r.ok && t.trim().startsWith('{')) { const j = JSON.parse(t); if (j.elements && j.elements.length) return j.elements; console.log(ep, 'leer', j.remark || ''); }
+      else console.log(ep, r.status, t.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 300));
+    } catch (e) { console.log(ep, String(e), e.cause ? String(e.cause) : ''); }
+    await new Promise(s => setTimeout(s, 20000 + round * 20000));
   }
   throw new Error('Overpass nicht erreichbar');
 }

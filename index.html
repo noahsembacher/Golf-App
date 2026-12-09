@@ -334,11 +334,18 @@ function lsSet(k,o){try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}}
 function okTees(T,N){if(!T||typeof T!=='object')return null;const o={};for(const[k,t]of Object.entries(T)){if(!t||!TC[t.c])continue;const len=Array.from({length:N},(_,i)=>Math.max(0,Math.round(+((t.len||[])[i])||0)));
  o[k]={name:String(t.name||'').slice(0,30)||'Abschlag',c:t.c,bg:TC[t.c][0],fg:TC[t.c][1],cr:+t.cr||null,sl:+t.sl||null,len}}return Object.keys(o).length?o:null}
 /* Platz aus geteilter Scorekarte und/oder OSM-Daten bauen */
-function crsBuild(id){const s=lsGet('gf-cs-'+id),o=lsGet('gf-co-'+id),e=(CLIST&&CLIST.list||[]).find(x=>x.id===id)||(S.prof.crsl||{})[id]||{};
+/* Recherchierte Scorekarten aus data/at/sc/<id>.json (Quelle + Stand) in das Format der geteilten Scorekarten umwandeln */
+let SCIDX=lsGet('gf-scidx')||[];
+function scConv(r){if(!r||!Array.isArray(r.H))return null;const N=r.H.length,T={},used={};
+ (r.T||[]).forEach((t,j)=>{let k=(t.c[0]+(t.name||'x')[0]).toLowerCase().replace(/[^a-z]/g,'x');while(used[k])k+=j;used[k]=1;T[k]={name:t.name,c:t.c,cr:t.cr,sl:t.sl,len:t.len}});
+ const si=r.H.map(h=>h[1]),okSi=si.every(x=>x)&&new Set(si).size===N;let H=r.H.map((h,i)=>({n:i+1,par:h[0],si:h[1]}));
+ if(okSi){const ord=[...si].sort((a,b)=>a-b);H.forEach(h=>h.si=ord.indexOf(h.si)+1)}else H.forEach((h,i)=>h.si=i+1);
+ return{n:r.n,N,H,TEES:T,src:r.src,at:r.at,ok:r.ok,upd:Date.parse(r.at)||0,repo:1}}
+function crsBuild(id){const s0=lsGet('gf-cs-'+id),r0=scConv(lsGet('gf-cr-'+id)),s=s0&&(!r0||(s0.upd||0)>=r0.upd)?s0:r0||s0,o=lsGet('gf-co-'+id),e=(CLIST&&CLIST.list||[]).find(x=>x.id===id)||(S.prof.crsl||{})[id]||{};
  const lay=o&&o.layouts&&o.layouts[0],oh=lay?lay.holes:[],gr={},line={};const poly={};for(const h of oh){if(h.gr){gr[h.n]={f:h.gr.f,m:h.gr.m,b:h.gr.b};if(h.gr.p)poly[h.n]=h.gr.p}if(h.line)line[h.n]=h.line}
  const c={id,n:(s&&s.n)||(o&&o.n)||e.n||'Golfplatz',city:(s&&s.city)||e.city||'',lat:(o&&o.lat)||e.lat||47.5,lon:(o&&o.lon)||e.lon||14.5,web:e.web||'',gr,line,poly,osm:!!o,osmH:oh.length};
  let N=s&&(s.N===9||s.N===18)?s.N:oh.length>=18?18:oh.length>=9?9:18;
- if(s&&Array.isArray(s.H)&&s.H.length===N){c.H=s.H.map((h,i)=>({n:i+1,par:Math.min(6,Math.max(3,+h.par||4)),si:+h.si||i+1}));c.TEES=okTees(s.TEES,N);c.shared=true}
+ if(s&&Array.isArray(s.H)&&s.H.length===N){c.H=s.H.map((h,i)=>({n:i+1,par:Math.min(6,Math.max(3,+h.par||4)),si:+h.si||i+1}));c.TEES=okTees(s.TEES,N);c.shared=true;if(s.repo)c.sc={src:s.src,at:s.at,ok:s.ok};if(c.TEES&&Object.values(c.TEES).every(t=>!t.cr)){const par=c.H.reduce((a,h)=>a+h.par,0)*(N===9?2:1);for(const t of Object.values(c.TEES)){t.cr=par;t.sl=113}c.noCR=true}}
  if(!c.H){const by={};for(const h of oh)by[h.n]=h;c.H=Array.from({length:N},(_,i)=>{const h=by[i+1]||{};return{n:i+1,par:h.par>=3&&h.par<=6?h.par:4,si:h.si>=1&&h.si<=N?h.si:null}});
   c.parOK=c.H.every((h,i)=>by[i+1]&&by[i+1].par);const sis=c.H.map(h=>h.si);if(sis.some(x=>x==null)||new Set(sis).size!==N)c.H.forEach((h,i)=>h.si=i+1);else c.siOK=true}
  if(!c.TEES){const by={};for(const h of oh)by[h.n]=h;const par=c.H.reduce((a,h)=>a+h.par,0)*(N===9?2:1);c.TEES={s:tee('Standard','Gelb',par,113,c.H.map(h=>(by[h.n]&&by[h.n].len)||0))};c.noCR=true}
@@ -353,10 +360,11 @@ function teeFor(c,id){const t=c.TEES,k=(S.prof.teec||{})[id||c.id]||(c.id==='fre
  const ks=Object.keys(t),g=ks.find(x=>t[x].c==='Gelb'&&/herr/i.test(t[x].name))||ks.find(x=>t[x].c==='Gelb');return g||ks[0]}
 function snap(c){return CRS[c.id]?null:{id:c.id,n:c.n,lat:c.lat,lon:c.lon,H:c.H,TEES:c.TEES,noCR:!!c.noCR}}
 /* Liste aller Plätze laden (einmal, dann aus dem Speicher) */
-function crsListLoad(force){if(CLIST&&!force)return Promise.resolve(CLIST);const ls=lsGet('gf-clist');if(ls&&!force){CLIST=ls}
+function crsListLoad(force){fetch('data/at/sc/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(Array.isArray(j)){const ch=j.length!==SCIDX.length;SCIDX=j;lsSet('gf-scidx',j);if(ch&&LASTV==='plaetze')render()}},()=>{});if(CLIST&&!force)return Promise.resolve(CLIST);const ls=lsGet('gf-clist');if(ls&&!force){CLIST=ls}
  return fetch('data/at/courses.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{if(j&&Array.isArray(j.list)){CLIST=j;lsSet('gf-clist',j)}return CLIST},()=>CLIST)}
 function crsDetailLoad(id){if(CRS[id])return crsOsmLoad(CRS[id]);const jobs=[];
  if(!fresh(lsGet('gf-co-'+id))&&/^[nwr]\d+$/.test(id))jobs.push(fetch('data/at/c/'+id+'.json').then(r=>r.ok?r.json():null).then(j=>{if(j){j._t=Date.now();lsSet('gf-co-'+id,j)}},()=>{}));
+ if(SCIDX.includes(id)&&!fresh(lsGet('gf-cr-'+id)))jobs.push(fetch('data/at/sc/'+id+'.json').then(r=>r.ok?r.json():null).then(j=>{if(j){j._t=Date.now();lsSet('gf-cr-'+id,j)}},()=>{}));
  if(FB&&ACC.user)jobs.push(FB.d('courses/'+id).get().then(d=>{if(d&&d.j)try{lsSet('gf-cs-'+id,JSON.parse(d.j))}catch(e){}},()=>{}));
  return Promise.all(jobs).then(()=>{delete CC[id]})}
 /* Welche Plätze schon eine geteilte Scorekarte haben */
@@ -375,7 +383,7 @@ function vPlaetze(){crsListLoad().then(l=>{if(l&&LASTV==='plaetze'&&!UI.cl){UI.c
  const hide=x=>Object.values(CRS).some(c=>c.osmId===x.id||c.kw.some(k=>x.n.toLowerCase().includes(k)));
  const item=(id,n,sub,badge)=>`<button class="rl" style="width:100%;text-align:left;font:inherit;color:inherit;border:0" data-a="cpick" data-v="${esc(id)}"><div class="d"><b>${esc(n)}</b><span class="mut">${sub}</span></div>${badge}<svg class="chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>`;
  const bd=(t,ok)=>`<span class="pill" style="flex:none;${ok?'background:#e3f4ea;color:#1f8a55':''}">${t}</span>`;
- const st=x=>CRS[x.id]||CSHARED[x.id]?bd('Scorekarte',1):x.h?bd(x.h+' Löcher'):'';
+ const st=x=>CRS[x.id]||CSHARED[x.id]||SCIDX.includes(x.id)?bd('Scorekarte',1):x.h?bd(x.h+' Löcher'):'';
  const dist=x=>near?` · ${nr(dKm(near,{lat:x.lat,lon:x.lon}))} km`:'';
  const mine=[...new Set(['freiberg','almenland',...(S.prof.crsr||[])])].map(id=>{const c=crsGet(id);return{id,n:c.n,city:c.city,lat:c.lat,lon:c.lon,h:c.osmH}});
  let res=all.filter(x=>!hide(x)&&(!q||(x.n+' '+x.city).toLowerCase().includes(q)));
@@ -384,7 +392,7 @@ function vPlaetze(){crsListLoad().then(l=>{if(l&&LASTV==='plaetze'&&!UI.cl){UI.c
  return top(`<button data-go="${UI.pickFor==='neu'?'neu':'start'}">Zurück</button>`)+`<main class="wrap"><h1>Platz wählen</h1>
  <input type="search" data-ui="cq" data-live="1" value="${esc(UI.cq||'')}" placeholder="Platz oder Ort suchen, z. B. Murhof" aria-label="Platz suchen" autocomplete="off">
  <div class="row" style="margin-top:8px"><button class="btn" data-a="cnear">${near?'Nach Entfernung sortiert ✓':'Plätze in meiner Nähe'}</button></div><p id="cnm" class="fine"></p>
- ${q?'':`<h2>Deine Plätze</h2>${mine.map(x=>item(x.id,x.n,esc(x.city)+dist(x)+(x.id===cur?' · <b>ausgewählt</b>':''),CRS[x.id]||CSHARED[x.id]||crsGet(x.id).shared?bd('Scorekarte',1):'')).join('')}`}
+ ${q?'':`<h2>Deine Plätze</h2>${mine.map(x=>item(x.id,x.n,esc(x.city)+dist(x)+(x.id===cur?' · <b>ausgewählt</b>':''),CRS[x.id]||CSHARED[x.id]||SCIDX.includes(x.id)||crsGet(x.id).shared?bd('Scorekarte',1):'')).join('')}`}
  <h2>${q?'Treffer':'Alle Plätze in Österreich'}</h2>
  ${builtQ.map(c=>item(c.id,c.n,esc(c.city),bd('Scorekarte',1))).join('')}
  ${!all.length?`<div class="box"><p class="mut" style="margin:0">${CLIST===null?'Platzliste wird geladen …':'Die Platzliste ist gerade nicht erreichbar. Bitte später nochmal.'}</p></div>`:
@@ -393,7 +401,7 @@ function vPlaetze(){crsListLoad().then(l=>{if(l&&LASTV==='plaetze'&&!UI.cl){UI.c
 /* Platzseite: Infos, Lochbilder, Plan bzw. Layout-Karte aus OSM, Markierungen */
 function vPlatz(){crsEnsure();const c=useCrs(profCrs()),N=c.H.length,par=crsPar(c),T=Object.values(c.TEES);
  const cr=T.filter(t=>t.cr&&!c.noCR);const lens=T.filter(t=>t.len.every(Boolean)).map(t=>t.len.reduce((a,b)=>a+b,0));const seen={},TL=T.filter(t=>{const k=t.c+t.len.join();if(seen[k]||!t.len.some(Boolean))return false;return seen[k]=1});
- const status=CRS[c.id]?'':`<div class="box"><b>${c.shared?'Scorekarte vorhanden':'Scorekarte fehlt noch'}</b><p class="mut" style="margin:4px 0 10px">${c.shared?'Von einem Spieler der App eingetragen. Fehler gefunden? Einfach korrigieren.':c.osmH?`Aus OpenStreetMap: ${c.osmH} Bahnen${c.parOK?' mit Par':''}${c.siOK?' und Handicap':''}. Course Rating und Slope fehlen, die Netto-Wertung ist deshalb nur ungefähr.`:'Für diesen Platz gibt es noch keine Bahnen. Trag Par, Handicap und Längen von der Scorekarte ein, dann klappt alles wie gewohnt.'}</p>
+ const status=CRS[c.id]?'':`<div class="box"><b>${c.shared?(c.sc&&!c.sc.ok?'Scorekarte (ungeprüft)':'Scorekarte vorhanden'):'Scorekarte fehlt noch'}</b><p class="mut" style="margin:4px 0 10px">${c.sc?`Übernommen von der <a href="${esc(c.sc.src)}" target="_blank" rel="noopener">Website des Clubs</a>, Stand ${dDE(c.sc.at)}.${c.sc.ok?'':' Nicht alle Werte waren dort zu finden.'}${c.noCR?' Course Rating und Slope standen nicht dabei.':''} Fehler gefunden? Einfach korrigieren.`:c.shared?'Von einem Spieler der App eingetragen. Fehler gefunden? Einfach korrigieren.':c.osmH?`Aus OpenStreetMap: ${c.osmH} Bahnen${c.parOK?' mit Par':''}${c.siOK?' und Handicap':''}. Course Rating und Slope fehlen, die Netto-Wertung ist deshalb nur ungefähr.`:'Für diesen Platz gibt es noch keine Bahnen. Trag Par, Handicap und Längen von der Scorekarte ein, dann klappt alles wie gewohnt.'}</p>
   <button class="btn${c.shared?'':' p'}" data-a="cedit">${c.shared?'Scorekarte bearbeiten':'Scorekarte eintragen'}</button>${ACC.user?'':'<p class="fine">Zum Teilen mit allen bitte im Profil anmelden.</p>'}</div>`;
  return top(`<button data-go="start">Zurück</button>`)+`<main class="wrap"><h1>${esc(c.n)}</h1>
  <p class="mut" style="margin-top:0">${esc(c.city)}${c.city?' · ':''}${N} Löcher · Par ${par}${lens.length?' · '+(Math.min(...lens)===Math.max(...lens)?lens[0]:Math.min(...lens)+'–'+Math.max(...lens))+' m':''}</p>
@@ -465,7 +473,7 @@ const F={
  green:{n:'Greensome',d:'beide abschlagen, dann abwechselnd',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  chap:{n:'Chapman',d:'Ballwechsel nach dem Abschlag',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  skins:{n:'Skins',d:'Lochgewinn mit Übertrag',ball:'ind',modes:{skins:100},min:2,max:4}};
-const VER='Version 16.7 · Marshal-KI';
+const VER='Version 16 · Scorekarten';
 const MODE={stroke:'Zählspiel',stable:'Stableford',match:'Matchplay',skins:'Skins'};
 
 /* ===== Hilfen ===== */

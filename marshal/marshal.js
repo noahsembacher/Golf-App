@@ -6,7 +6,10 @@
    Inhalte: marshal/regeln.js (offline). KI-Antworten: marshal/ki.js (nur mit Internet, wird erst bei Bedarf geladen).
    Die App selbst kennt nur diese Schnittstelle; hier kann unabhängig gearbeitet werden. */
 (() => {
-const VERSION = 'Marshal 1.0';
+const VERSION = 'Marshal 1.1';
+// App Check (von Firebase AI Logic erzwungen): reCAPTCHA-v3-Websiteschlüssel für noahsembacher.github.io.
+// Der Websiteschlüssel ist öffentlich; der geheime Schlüssel gehört nur in die Firebase-Konsole (App Check).
+const RECAPTCHA = '';
 const KI_LIMIT = 40;              // höchstens so viele KI-Fragen pro Gerät und Tag (Schutz für das Gratis-Kontingent)
 const M = () => window.MARSHAL_REGELN;
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -41,6 +44,7 @@ const css = `
 .mr-f a,.mr-c a{color:var(--b,#2f6eb5)}
 .mr-ki{white-space:pre-wrap;line-height:1.45}
 .mr-ld{color:var(--mut,#5b6878)}
+.grecaptcha-badge{visibility:hidden}
 .mlink{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 6px;border:0;background:none;color:var(--mut,#5b6878);font:inherit;font-size:14px}
 .mlink svg{width:18px;height:18px}
 `;
@@ -101,7 +105,7 @@ function vKi() {
  let body;
  if (ki.busy) body = `<p class="mr-ld">Der Marshal schlägt nach …</p>`;
  else if (ki.err) body = `<div class="mr-c mr-p"><b>Keine KI-Antwort</b>${esc(ki.err)}</div><p class="mr-f">Die Regeln oben im Marshal funktionieren immer, auch ohne Internet.</p>`;
- else body = `<div class="mr-c mr-ki">${link(esc(ki.a || ''))}</div><p class="mr-f">KI-Antwort (Google Gemini). Sie kann sich irren. Prüf im Zweifel die verlinkte Regel oder frag die Spielleitung.</p>`;
+ else body = `<div class="mr-c mr-ki">${link(esc(ki.a || ''))}</div><p class="mr-f">KI-Antwort (Google Gemini). Sie kann sich irren. Prüf im Zweifel die verlinkte Regel oder frag die Spielleitung. Geschützt durch reCAPTCHA: es gelten die <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Datenschutzerklärung</a> und <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Nutzungsbedingungen</a> von Google.</p>`;
  return `<div class="mr-h" style="margin-top:4px">Deine Frage</div><p style="margin:0 0 10px;font-weight:600">${esc(ki.q)}</p>${body}` + foot(1);
 }
 /* „Regel 17.1d“ im KI-Text wird zum Link auf den offiziellen Text */
@@ -141,7 +145,7 @@ async function askKi() {
   ki = {q: frage, a};
  } catch (e) {
   const c = e && (e.code || e.message) ? ((e.code || '') + ' ' + (e.message || '')).trim() : String(e);
-  ki = {q: frage, err: /api-not-enabled|not enabled|permission|403|PERMISSION|app-check|appCheck/i.test(c)
+  ki = {q: frage, err: /noch nicht fertig/.test(c) ? c : /app-check|appCheck|recaptcha/i.test(c) ? 'Der Schutz vor Missbrauch (App Check) hat die Anfrage blockiert. (' + c.slice(0, 120) + ')' : /api-not-enabled|not enabled|permission|403|PERMISSION|app-check|appCheck/i.test(c)
    ? 'Die KI ist in Firebase noch nicht eingeschaltet. (' + c.slice(0, 120) + ')'
    : /quota|429|RESOURCE_EXHAUSTED/i.test(c) ? 'Das Gratis-Kontingent ist gerade aufgebraucht. Bitte später noch einmal.' : 'Das hat nicht geklappt: ' + c.slice(0, 160)};
  }
@@ -150,6 +154,8 @@ async function askKi() {
 let kiLoad = null;
 function loadKi() {
  if (window.MARSHAL_KI_SDK) return Promise.resolve();
+ if (!RECAPTCHA) return Promise.reject(new Error('Die KI ist noch nicht fertig eingerichtet (App-Check-Schlüssel fehlt).'));
+ window.MARSHAL_KI_CFG = Object.assign({recaptcha: RECAPTCHA}, window.MARSHAL_KI_CFG);
  return kiLoad = kiLoad || new Promise((ok, no) => {
   const s = document.createElement('script'); s.src = 'marshal/ki.js'; s.onload = ok; s.onerror = () => { kiLoad = null; no(new Error('KI-Modul konnte nicht geladen werden')) };
   document.head.appendChild(s);

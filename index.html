@@ -209,7 +209,7 @@ details.box summary{cursor:pointer;min-height:28px}
 /* Plätze */
 .crs{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;margin:0 0 10px;padding:12px 14px;border:0;border-radius:14px;background:var(--card);box-shadow:var(--sh);color:var(--ink);font:inherit;text-align:left}
 .crs .fine{margin:0;white-space:nowrap;color:#1f8a55;font-weight:600}
-.fbar{margin:0 0 12px}.fhd{display:flex;justify-content:space-between;align-items:center;margin:0 2px 6px}
+.fbar{margin:0 0 12px}.blchips{margin:2px 0 8px}.fchip.on{background:var(--b);border-color:var(--b);color:#fff}.blh{margin:18px 2px 6px;font-size:1rem}.blh .mut{font-weight:500}.fhd{display:flex;justify-content:space-between;align-items:center;margin:0 2px 6px}
 .fchips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none}.fchips::-webkit-scrollbar{display:none}
 .fchip{flex:none;display:flex;align-items:center;gap:6px;padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-weight:600;box-shadow:var(--sh);white-space:nowrap}
 .fchip i{font-style:normal;color:#c9a227}.fchip.on{background:#1f8a55;border-color:#1f8a55;color:#fff}.fchip.on i{color:#ffe27a}.fchip.add{color:var(--mut);box-shadow:none;background:transparent;border-style:dashed}
@@ -393,6 +393,7 @@ function crsKeep(id){if(CRS[id])return;const e=(CLIST&&CLIST.list||[]).find(x=>x
 function favTog(id){const F=favs().slice(),i=F.indexOf(id);if(i<0){F.push(id);crsKeep(id)}else F.splice(i,1);S.prof.fav=F;S.prof.upd=Date.now();saveLocal();queue('profil');render()}
 const star=id=>{const on=favs().includes(id);return`<button class="fstar${on?' on':''}" data-a="cfav" data-v="${esc(id)}" aria-pressed="${on}" aria-label="${on?'Aus Favoriten entfernen':'Als Favorit merken'}">${on?'★':'☆'}</button>`};
 const dKm=(a,b)=>geoDist(a,b)/1000;
+const BLS=['Burgenland','Kärnten','Niederösterreich','Oberösterreich','Salzburg','Steiermark','Tirol','Vorarlberg','Wien'];
 function vPlaetze(){crsListLoad().then(l=>{if(l&&LASTV==='plaetze'&&!UI.cl){UI.cl=1;render()}});crsSharedWatch();
  const q=(UI.cq||'').trim().toLowerCase(),all=(CLIST&&CLIST.list)||[],near=UI.near,cur=S.prof.crs||'freiberg';
  const hide=x=>Object.values(CRS).some(c=>c.osmId===x.id||c.kw.some(k=>x.n.toLowerCase().includes(k)));
@@ -401,17 +402,18 @@ function vPlaetze(){crsListLoad().then(l=>{if(l&&LASTV==='plaetze'&&!UI.cl){UI.c
  const st=x=>CRS[x.id]||CSHARED[x.id]||SCIDX.includes(x.id)?bd('Scorekarte',1):x.h?bd(x.h+' Löcher'):'';
  const dist=x=>near?` · ${nr(dKm(near,{lat:x.lat,lon:x.lon}))} km`:'';
  const mine=[...new Set([...favs(),...(S.prof.crsr||[])])].map(id=>{const c=crsGet(id);return{id,n:c.n,city:c.city,lat:c.lat,lon:c.lon,h:c.osmH}});
- let res=all.filter(x=>!hide(x)&&(!q||(x.n+' '+x.city).toLowerCase().includes(q)));
- if(near)res=res.slice().sort((a,b)=>dKm(near,a)-dKm(near,b));
- const builtQ=Object.values(CRS).filter(c=>q&&(c.n+' '+c.city).toLowerCase().includes(q));
+ const bl=UI.cbl||'',built=Object.values(CRS).map(c=>({id:c.id,n:c.n,city:c.city||'',lat:c.lat,lon:c.lon,bl:c.bl||'Steiermark',b:1}));
+ let res=[...built,...all.filter(x=>!hide(x))].filter(x=>(!q||(x.n+' '+x.city+' '+(x.bl||'')).toLowerCase().includes(q))&&(!bl||x.bl===bl));
+ const grp=!q&&!near&&!bl&&all.some(x=>x.bl);
+ res=near?res.slice().sort((a,b)=>dKm(near,a)-dKm(near,b)):res.slice().sort((a,b)=>a.n.localeCompare(b.n,'de'));
  return top(`<button data-go="${UI.pickFor==='neu'?'neu':'start'}">Zurück</button>`)+`<main class="wrap"><h1>Platz wählen</h1>
  <input type="search" data-ui="cq" data-live="1" value="${esc(UI.cq||'')}" placeholder="Platz oder Ort suchen, z. B. Murhof" aria-label="Platz suchen" autocomplete="off">
  <div class="row" style="margin-top:8px"><button class="btn" data-a="cnear">${near?'Nach Entfernung sortiert ✓':'Plätze in meiner Nähe'}</button></div><p id="cnm" class="fine"></p>
  ${q?'':`<h2>Favoriten und zuletzt gewählt</h2><p class="fine" style="margin-top:0">Mit dem Stern merkst du dir einen Platz. Favoriten stehen direkt auf der Startseite.</p>${mine.map(x=>item(x.id,x.n,esc(x.city)+dist(x)+(x.id===cur?' · <b>ausgewählt</b>':''),CRS[x.id]||CSHARED[x.id]||SCIDX.includes(x.id)||crsGet(x.id).shared?bd('Scorekarte',1):'')).join('')}`}
- <h2>${q?'Treffer':'Alle Plätze in Österreich'}</h2>
- ${builtQ.map(c=>item(c.id,c.n,esc(c.city),bd('Scorekarte',1))).join('')}
+ <h2>${q?'Treffer':bl?'Plätze in '+esc(bl):'Alle Plätze in Österreich'}</h2>
+ <div class="fchips blchips">${['',...BLS].map(b=>`<button class="fchip${b===bl?' on':''}" data-a="cbl" data-v="${b}">${b||'Alle'}</button>`).join('')}</div>
  ${!all.length?`<div class="box"><p class="mut" style="margin:0">${CLIST===null?'Platzliste wird geladen …':'Die Platzliste ist gerade nicht erreichbar. Bitte später nochmal.'}</p></div>`:
-  res.slice(0,q?80:near?40:250).map(x=>item(x.id,x.n,esc(x.city||'')+dist(x),st(x))).join('')||'<p class="mut">Kein Platz gefunden.</p>'}
+  (grp?[...BLS,''].map(b=>{const g=res.filter(x=>(x.bl||'')===b);return g.length?`<h3 class="blh">${b||'Ohne Bundesland'} <span class="mut">${g.length}</span></h3>`+g.map(x=>item(x.id,x.n,esc(x.city||''),st(x))).join(''):''}).join(''):res.slice(0,q?80:near?40:400).map(x=>item(x.id,x.n,esc([x.city,!bl&&x.bl].filter(Boolean).join(' · '))+dist(x),st(x))).join(''))||'<p class="mut">Kein Platz gefunden.</p>'}
  <p class="fine">Platzliste, Lage, Bahnen und Grüns aus OpenStreetMap (© OpenStreetMap-Mitwirkende, ODbL)${CLIST&&CLIST.at?', Stand '+dDE(CLIST.at):''}. Par, Handicap, Längen und Course Rating gibt es dort meist nicht: wer die Scorekarte einmal einträgt, teilt sie mit allen in der App.</p></main>`}
 /* Platzseite: Infos, Lochbilder, Plan bzw. Layout-Karte aus OSM, Markierungen */
 function vPlatz(){crsEnsure();const c=useCrs(profCrs()),N=c.H.length,par=crsPar(c),T=Object.values(c.TEES);
@@ -489,7 +491,7 @@ const F={
  green:{n:'Greensome',d:'beide abschlagen, dann abwechselnd',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  chap:{n:'Chapman',d:'Ballwechsel nach dem Abschlag',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  skins:{n:'Skins',d:'Lochgewinn mit Übertrag',ball:'ind',modes:{skins:100},min:2,max:4}};
-const VER='Version 17.23 · Murhof';
+const VER='Version 17.24 · Bundesländer';
 const MODE={stroke:'Zählspiel',stable:'Stableford',match:'Matchplay',skins:'Skins'};
 
 /* ===== Hilfen ===== */
@@ -1320,6 +1322,7 @@ function crsClick(a,v,b){
  if(a==='cfav'){favTog(v);return 1}
  if(a==='call'){UI.pickFor='start';UI.cq='';location.hash='#plaetze';return 1}
  if(a==='cfast'){if(v!==profCrs().id){UI.pickFor='start';crsPick(v)}return 1}
+ if(a==='cbl'){UI.cbl=v||'';render();return 1}
  if(a==='cnear'){if(UI.near){UI.near=null;render();return 1}if(!('geolocation' in navigator))return 1;const m=$('#cnm');if(m)m.textContent='Suche deinen Standort …';
   navigator.geolocation.getCurrentPosition(p=>{UI.near={lat:p.coords.latitude,lon:p.coords.longitude};render()},()=>{const m=$('#cnm');if(m)m.textContent='Standort nicht verfügbar. Erlaube ihn in den Einstellungen.'},{enableHighAccuracy:false,timeout:15000,maximumAge:600000});return 1}
  if(a==='cedit'){if(DRAFT&&DRAFT.crs)S.prof.crs=DRAFT.crs;UI.ce=null;location.hash='#platzedit';return 1}

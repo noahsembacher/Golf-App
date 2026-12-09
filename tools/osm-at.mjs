@@ -32,6 +32,35 @@ const r6 = p => [+p[0].toFixed(6), +p[1].toFixed(6)];
 const inPoly = (p, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[0] > p[0]) !== (b[0] > p[0]) && p[1] < (b[1] - a[1]) * (p[0] - a[0]) / (b[0] - a[0]) + a[1]) c = !c; } return c; };
 const int = v => { const x = parseInt(String(v || '').trim(), 10); return Number.isFinite(x) ? x : null; };
 
+// Bundesland je Platz (eigene Abfrage; schlägt sie fehl, bleibt bl leer)
+const QS = `[out:json][timeout:300];
+area["ISO3166-2"~"^AT-[1-9]$"]["admin_level"="4"]->.s;
+foreach.s->.a(
+  .a out tags;
+  nwr["leisure"="golf_course"](area.a);
+  out ids;
+);`;
+async function loadStates() {
+  for (const ep of EPS) {
+    try {
+      const r = await fetch(ep, { method: 'POST', body: new URLSearchParams({ data: QS }).toString(), headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': 'BirdieBook-CourseBuilder/1.0 (+https://github.com/noahsembacher/golf-app)', 'Accept': 'application/json' } });
+      const t = await r.text();
+      if (r.ok && t.trim().startsWith('{')) {
+        const m = {}; let cur = '';
+        for (const e of JSON.parse(t).elements || []) {
+          if (e.type === 'area') cur = (e.tags && (e.tags['name:de'] || e.tags.name)) || '';
+          else if (cur && !m[e.type[0] + e.id]) m[e.type[0] + e.id] = cur;
+        }
+        if (Object.keys(m).length) return m;
+      } else console.log('Bundesländer', ep, r.status);
+    } catch (e) { console.log('Bundesländer', ep, String(e)); }
+    await new Promise(s => setTimeout(s, 15000));
+  }
+  return {};
+}
+const BL = process.env.OSM_FILE ? {} : await loadStates();
+console.log('Bundesländer zugeordnet', Object.keys(BL).length);
+
 const els = await load();
 const courses = [], holes = [], greens = [];
 for (const e of els) {
@@ -84,6 +113,7 @@ for (const c of courses) {
   const nh = layouts.reduce((a, l) => Math.max(a, l.holes.length), 0);
   const entry = { id: c.id, n: c.n || 'Golfplatz ohne Namen', lat: +c.lat.toFixed(5), lon: +c.lon.toFixed(5), city: c.city, h: nh, par: layouts[0] ? layouts[0].holes.filter(h => h.par).length : 0 };
   if (c.web) entry.web = c.web;
+  if (BL[c.id]) entry.bl = BL[c.id];
   list.push(entry);
   if (layouts.length) writeFileSync(`data/at/c/${c.id}.json`, JSON.stringify({ id: c.id, n: entry.n, lat: entry.lat, lon: entry.lon, b: c.b.map(x => +x.toFixed(5)), layouts }));
 }

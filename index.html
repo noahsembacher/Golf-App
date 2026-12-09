@@ -252,7 +252,7 @@ const F={
  green:{n:'Greensome',d:'beide abschlagen, dann abwechselnd',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  chap:{n:'Chapman',d:'Ballwechsel nach dem Abschlag',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  skins:{n:'Skins',d:'Lochgewinn mit Übertrag',ball:'ind',modes:{skins:100},min:2,max:4}};
-const VER='Version 13.1 · Lochbilder';
+const VER='Version 13.2 · Grüns aus Karte';
 const MODE={stroke:'Zählspiel',stable:'Stableford',match:'Matchplay',skins:'Skins'};
 
 /* ===== Hilfen ===== */
@@ -686,7 +686,7 @@ function gpsBox(C,i){if(!('geolocation' in navigator))return'';
 /* ===== GPS-Karte: Satellitenbild, Standort, Distanz zum Grün =====
    Grünpunkte (vorne/Mitte/hinten) liegen im Profil unter prof.gr[Loch] = {f:[lat,lon], m:[...], b:[...]}
    und werden so mit dem Konto synchronisiert. Ohne eingemessene Grüns zeigt die Karte Standort und Messpunkt. */
-const CLUB={lat:47.125,lon:15.675,est:true}; // Platzmitte geschätzt (Ludersdorf-Wilfersdorf bei Gleisdorf), nur Startansicht
+const CLUB={lat:47.1268,lon:15.6705}; // Clubhaus Gut Freiberg (Freiberg 32, Gleisdorf), Startansicht und Suchmitte für OpenStreetMap
 const GN={f:'Vorne',m:'Mitte',b:'Hinten'};
 let MAP=null,MAPL=null,MAPW=null,ME=null,TGT=null,MAPFIT=null;
 function loadLF(){return new Promise((ok,no)=>{if(window.L)return ok();const c=document.createElement('link');c.rel='stylesheet';c.href='vendor/leaflet.css';document.head.appendChild(c);
@@ -694,15 +694,43 @@ function loadLF(){return new Promise((ok,no)=>{if(window.L)return ok();const c=d
 function gpsHole(){const r=S.rounds[S.cur];if(UI.gfr&&r&&!r.fin){const C=ctx(r);return C.hs[Math.min(r.at||0,C.N-1)]}return UI.gh||1}
 function grOf(n){return((S.prof.gr||{})[n])||{}}
 const ll=a=>a?{lat:a[0],lon:a[1]}:null;
-function gpsDists(n){const g=grOf(n),o={};if(!ME)return o;for(const k of['f','m','b'])if(g[k])o[k]=Math.round(geoDist(ME,ll(g[k])));return o}
+/* Grüns aus OpenStreetMap (golf=green / golf=hole), auf dem Handy geladen und in localStorage gf-osm gecacht.
+   Eigene Punkte (prof.gr) haben Vorrang; liegt die eigene Grünmitte in einem OSM-Grün, wird dieses Grün dem Loch zugeordnet. */
+let OSM=null;try{OSM=JSON.parse(localStorage.getItem('gf-osm')||'null')}catch(e){}
+function pXY(o,a){return[(a[1]-o.lon)*Math.cos(o.lat*Math.PI/180)*111320,(a[0]-o.lat)*110540]}
+function pCen(p){let A=0,x=0,y=0;const o={lat:p[0][0],lon:p[0][1]},q=p.map(a=>pXY(o,a));for(let i=0;i<q.length;i++){const[a,b]=q[i],[c,d]=q[(i+1)%q.length],f=a*d-c*b;A+=f;x+=(a+c)*f;y+=(b+d)*f}
+ if(Math.abs(A)<1e-6){x=q.reduce((s,a)=>s+a[0],0)/q.length;y=q.reduce((s,a)=>s+a[1],0)/q.length}else{x/=3*A;y/=3*A}
+ return[+(o.lat+y/110540).toFixed(7),+(o.lon+x/(Math.cos(o.lat*Math.PI/180)*111320)).toFixed(7)]}
+function pIn(pt,p){const o={lat:pt[0],lon:pt[1]},q=p.map(a=>pXY(o,a));let c=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const[a,b]=q[i],[e,f]=q[j];if((b>0)!==(f>0)&&0<(e-a)*(0-b)/(f-b)+a)c=!c}return c}
+function polyFB(P,C,p){const o=P,c=pXY(o,[C.lat,C.lon]),L=Math.hypot(c[0],c[1]);if(L<1)return null;const u=[c[0]/L,c[1]/L],q=p.map(a=>pXY(o,a)),ts=[];
+ for(let i=0;i<q.length;i++){const A=q[i],B=q[(i+1)%q.length],dx=B[0]-A[0],dy=B[1]-A[1],den=u[0]*dy-u[1]*dx;if(Math.abs(den)<1e-9)continue;
+  const t=(A[0]*dy-A[1]*dx)/den,s2=Math.abs(dx)>Math.abs(dy)?(u[0]*t-A[0])/dx:(u[1]*t-A[1])/dy;if(s2>=0&&s2<=1)ts.push(t)}
+ if(ts.length<2)return null;return[Math.max(0,Math.round(Math.min(...ts))),Math.round(Math.max(...ts))]}
+function osmPoly(n){if(!OSM||!OSM.g)return null;const m=grOf(n).m;if(m){for(const id in OSM.g)if(pIn(m,OSM.g[id]))return OSM.g[id];return null}const id=(OSM.map||{})[n];return id&&OSM.g[id]||null}
+function gE(n){const g=Object.assign({},grOf(n)),p=osmPoly(n);g.poly=p;if(!g.m&&p){g.m=pCen(p);g.src='osm'}return g}
+function osmLoad(force){if(UI.oload||!navigator.onLine&&!force||(!force&&OSM&&Date.now()-OSM.t<30*864e5))return;UI.oload=1;UI.omsg='';
+ const a=`(around:2500,${CLUB.lat},${CLUB.lon})`,q=`[out:json][timeout:25];(way[golf=green]${a};way[golf=hole]${a};);out geom;`;
+ fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:q})}).then(r=>r.ok?r.json():Promise.reject(r.status)).then(j=>{
+  const G={},hs=[];for(const e of j.elements||[]){if(!e.geometry||!e.tags)continue;const pts=e.geometry.map(x=>[+x.lat.toFixed(7),+x.lon.toFixed(7)]);
+   if(e.tags.golf==='green'&&pts.length>3){if(pts.length>1&&pts[0][0]===pts[pts.length-1][0]&&pts[0][1]===pts[pts.length-1][1])pts.pop();G[e.id]=pts}
+   if(e.tags.golf==='hole'&&/^\d+$/.test(e.tags.ref||'')&&+e.tags.ref>=1&&+e.tags.ref<=18&&pts.length>1)hs.push({n:+e.tags.ref,a:pts[0],b:pts[pts.length-1]})}
+  const cen={};for(const id in G)cen[id]=pCen(G[id]);const map={};
+  for(const h of hs){let best=null;for(const end of[h.b,h.a])for(const id in G){const d=pIn(end,G[id])?0:geoDist(ll(end),ll(cen[id]));if(!best||d<best.d)best={d,id}}if(best&&best.d<70)map[h.n]=best.id}
+  OSM={t:Date.now(),g:G,map};try{localStorage.setItem('gf-osm',JSON.stringify(OSM))}catch(e){}
+  const ng=Object.keys(G).length,nm=Object.keys(map).length;UI.omsg=ng?`OpenStreetMap: ${ng} Grüns gefunden, ${nm} davon automatisch einem Loch zugeordnet.`:'Auf OpenStreetMap sind bei Gut Freiberg noch keine Grüns eingezeichnet.'})
+ .catch(()=>{UI.omsg='Kartendaten konnten gerade nicht geladen werden. Später nochmal probieren.'}).finally(()=>{UI.oload=0;if(LASTV==='gps')render()})}
+function gpsDists(n){const g=gE(n),o={e:{}};if(!ME)return o;for(const k of['f','m','b'])if(g[k])o[k]=Math.round(geoDist(ME,ll(g[k])));
+ if(g.src==='osm')o.e.m='Karte';
+ if(o.m!=null&&g.poly&&(o.f==null||o.b==null)){const x=polyFB(ME,ll(g.m),g.poly);if(x){if(o.f==null){o.f=x[0];o.e.f='Karte'}if(o.b==null){o.b=x[1];o.e.b='Karte'}}}
+ if(o.m!=null&&(o.f==null||o.b==null)){const es=Math.round(HI[n-1].d/2);if(o.f==null){o.f=Math.max(0,o.m-es);o.e.f='geschätzt'}if(o.b==null){o.b=o.m+es;o.e.b='geschätzt'}}
+ return o}
 function meWatch(){if(MAPW!=null||!('geolocation' in navigator))return;
  MAPW=navigator.geolocation.watchPosition(p=>{const f={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy||99,at:Date.now()};const first=!ME;ME=f;UI.gerr='';
   if(LASTV==='gps'){render();if(first)mapFit(true)}},e=>{UI.gerr=e.code===1?'Standort nicht erlaubt. Erlaube ihn für diese Seite in den Einstellungen deines Handys bzw. Browsers.':'Noch kein GPS-Signal.';if(LASTV==='gps')render()},
   {enableHighAccuracy:true,maximumAge:2000,timeout:30000})}
 function meStop(){if(MAPW!=null){navigator.geolocation.clearWatch(MAPW);MAPW=null}ME=null}
-function vGps(r){const n=gpsHole(),h=H[n-1],g=grOf(n),d=gpsDists(n),set=UI.gset,front=n<=9,inR=UI.gfr&&r&&!r.fin;
- const es=d.m!=null&&!(g.f&&g.b)?Math.round(HI[n-1].d/2):0;if(es){if(!g.f)d.f=Math.max(0,d.m-es);if(!g.b)d.b=d.m+es}
- const big=k=>`<div class="gd${k==='m'?' m':''}"><span>${GN[k]}</span><b>${d[k]!=null?d[k]:'–'}</b><small>${d[k]!=null?(k!=='m'&&!g[k]?'m · geschätzt':'m'):g[k]?'kein GPS':'nicht eingemessen'}</small></div>`;
+function vGps(r){const n=gpsHole(),h=H[n-1],g=gE(n),gm=grOf(n),d=gpsDists(n),set=UI.gset,front=n<=9,inR=UI.gfr&&r&&!r.fin;
+ const big=k=>`<div class="gd${k==='m'?' m':''}"><span>${GN[k]}</span><b>${d[k]!=null?d[k]:'–'}</b><small>${d[k]!=null?'m'+(d.e[k]?' · '+d.e[k]:''):g.m?'kein GPS':'nicht eingemessen'}</small></div>`;
  const T=TEES[(r&&inR?r.players[0].tee:S.prof.tee)||'hs'];
  const tgt=TGT&&ME?`Bis zum Messpunkt <b>${Math.round(geoDist(ME,TGT))} m</b>${g.m?` · von dort zur Grünmitte <b>${Math.round(geoDist(TGT,ll(g.m)))} m</b>`:''}`:TGT&&g.m?`Messpunkt bis Grünmitte <b>${Math.round(geoDist(TGT,ll(g.m)))} m</b>`:'';
  return top(inR?`<button data-go="start">Runden</button>`:`<button data-go="start">Zurück</button>`)+`<main class="wrap">
@@ -716,9 +744,11 @@ function vGps(r){const n=gpsHole(),h=H[n-1],g=grOf(n),d=gpsDists(n),set=UI.gset,
   ${tgt?`<p style="margin:6px 0 0">${tgt}</p>`:`<p class="fine" style="margin:6px 0 0">Tipp auf die Karte, um einen Punkt zu messen, z. B. bis zum Bunker oder zur Vorlage.</p>`}</div>
   <div class="st"><h3>Grün einmessen</h3>
   ${set?`<p style="margin:0 0 8px"><b>Tipp jetzt auf der Karte auf ${GN[set]==='Mitte'?'die Grünmitte':GN[set]==='Vorne'?'den vorderen Grünrand':'den hinteren Grünrand'}.</b></p>`:''}
-  <div class="chips">${['f','m','b'].map(k=>`<button class="chip" data-a="gset" data-v="${k}" aria-pressed="${set===k}">${GN[k]}${g[k]?' ✓':''}</button>`).join('')}</div>
-  <div class="row" style="margin-top:8px"><button class="btn" data-a="ghere"${ME?'':' disabled'}>Ich stehe auf der Grünmitte</button>${g.f||g.m||g.b?`<button class="btn dan" data-a="gclr">Löschen</button>`:''}</div>
-  <p class="fine" style="margin:8px 0 0">Einmal pro Loch auf dem Satellitenbild die Grünmitte antippen. Vorne und hinten schätzt die App dann aus der Grüntiefe (Grün ${HI[n-1].d} m tief); genauer wird es, wenn du die Ränder auch antippst. Vergleiche mit dem Lochbild, wo das Grün liegt. Wird in deinem Profil gespeichert und gilt dann für jede Runde.</p></div></section>
+  <div class="chips">${['f','m','b'].map(k=>`<button class="chip" data-a="gset" data-v="${k}" aria-pressed="${set===k}">${GN[k]}${gm[k]?' ✓':''}</button>`).join('')}</div>
+  <div class="row" style="margin-top:8px"><button class="btn" data-a="ghere"${ME?'':' disabled'}>Ich stehe auf der Grünmitte</button>${gm.f||gm.m||gm.b?`<button class="btn dan" data-a="gclr">Löschen</button>`:''}</div>
+  <p class="fine" style="margin:8px 0 0">Einmal pro Loch auf dem Satellitenbild die Grünmitte antippen. Vorne und hinten schätzt die App dann aus der Grüntiefe (Grün ${HI[n-1].d} m tief); genauer wird es, wenn du die Ränder auch antippst. Vergleiche mit dem Lochbild, wo das Grün liegt. Wird in deinem Profil gespeichert und gilt dann für jede Runde.</p>
+  <p class="fine" style="margin:8px 0 0">${g.src==='osm'?'<b>Dieses Grün kommt aus OpenStreetMap</b> (gelber Umriss). Vorne und hinten rechnet die App von deinem Standort aus. Stimmt etwas nicht, tipp die Grünmitte selbst an. ':g.poly?'Grünumriss aus OpenStreetMap erkannt: vorne und hinten werden von deinem Standort aus berechnet. ':''}${UI.oload?'Lade Grüns aus OpenStreetMap …':esc(UI.omsg||(OSM?`OpenStreetMap: ${Object.keys(OSM.g||{}).length} Grüns gespeichert.`:''))}</p>
+  <div class="row" style="margin-top:6px"><button class="btn" data-a="gosm"${UI.oload?' disabled':''}>Grüns aus Karte laden</button></div></div></section>
  <p class="fine">${grCount()} von 18 Grüns eingemessen · Satellitenbild: Esri, Maxar, Earthstar Geographics · GPS-Genauigkeit am Handy meist 3 bis 5 m</p></main>`}
 function hkCard(n){const h=HI[n-1];
  return`<button class="hk" data-a="hk" data-v="${n}"><img src="holes/loch${n}.webp" alt="" width="54" height="77" loading="lazy"><span class="tx"><b>Lochbild</b><small>Grün ${h.d} m tief · ${h.w} m breit</small></span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>`}
@@ -739,11 +769,11 @@ function vPlatz(){return top(`<button data-go="start">Zurück</button>`)+`<main 
  <p><b>Entfernungen am Abschlag</b> gelten bis Grünmitte.</p>
  <p style="margin-bottom:0"><b>Pflöcke und Bodenmarkierungen</b> gelten bis Grünanfang: grüner Pfahl mit 1 weißen Ring = 100 m, 2 Ringe = 150 m, 3 Ringe = 200 m (links und rechts der Bahn).</p></div>
  <p class="fine">Lochbilder und Platzplan von der Website des Golfclubs Gut Freiberg.</p></main>`}
-function grCount(){const G=S.prof.gr||{};return H.filter(h=>G[h.n]&&G[h.n].m).length}
-function mapFit(force){if(!MAP)return;const n=gpsHole(),g=grOf(n),pts=[];if(ME)pts.push([ME.lat,ME.lon]);for(const k of['f','m','b'])if(g[k])pts.push(g[k]);
+function grCount(){return H.filter(h=>gE(h.n).m).length}
+function mapFit(force){if(!MAP)return;const n=gpsHole(),g=gE(n),pts=[];if(ME)pts.push([ME.lat,ME.lon]);for(const k of['f','m','b'])if(g[k])pts.push(g[k]);if(g.poly&&!ME)pts.push(...g.poly);
  const key=n+'|'+(!!ME)+'|'+(!!g.m);if(!force&&MAPFIT===key)return;MAPFIT=key;
  if(pts.length>1)MAP.fitBounds(pts,{padding:[36,36],maxZoom:19});else if(pts.length)MAP.setView(pts[0],18);else MAP.setView([CLUB.lat,CLUB.lon],15)}
-function mapSync(){const el=$('#map');if(!el){return}
+function mapSync(){const el=$('#map');if(!el){return}osmLoad();
  if(!window.L){loadLF().then(mapSync,()=>{el.innerHTML='<p class="fine" style="padding:12px">Karte konnte nicht geladen werden.</p>'});return}
  if(MAP&&MAP.getContainer()!==el){MAP.remove();MAP=null;MAPL=null;MAPFIT=null}
  if(!MAP){MAP=L.map(el,{zoomControl:false,attributionControl:true,tap:true});L.control.zoom({position:'topright'}).addTo(MAP);
@@ -751,7 +781,8 @@ function mapSync(){const el=$('#map');if(!el){return}
   MAP.attributionControl.setPrefix(false);MAPL=L.layerGroup().addTo(MAP);
   MAP.on('click',e=>{const p=[+e.latlng.lat.toFixed(7),+e.latlng.lng.toFixed(7)];if(UI.gset){grSet(gpsHole(),UI.gset,p);UI.gset=null}else TGT={lat:p[0],lon:p[1]};render()});
   mapFit(true)}
- MAPL.clearLayers();const n=gpsHole(),g=grOf(n);
+ MAPL.clearLayers();const n=gpsHole(),g=gE(n);
+ if(OSM&&OSM.g)for(const id in OSM.g){const p=OSM.g[id];L.polygon(p,p===g.poly?{color:'#f6e500',weight:2,fillOpacity:.08,interactive:false}:{color:'#fff',weight:1,opacity:.5,fill:false,interactive:false}).addTo(MAPL)}
  if(ME){L.circle([ME.lat,ME.lon],{radius:ME.acc,color:'#4aa3ff',weight:1,fillOpacity:.12,interactive:false}).addTo(MAPL);L.circleMarker([ME.lat,ME.lon],{radius:8,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(MAPL)}
  for(const k of['f','m','b'])if(g[k])L.circleMarker(g[k],{radius:k==='m'?9:6,color:'#fff',weight:2,fillColor:k==='m'?'#f2c230':'#e2414b',fillOpacity:1,interactive:false}).bindTooltip(GN[k],{permanent:k==='m',direction:'top',offset:[0,-8]}).addTo(MAPL);
  if(ME&&g.m){L.polyline([[ME.lat,ME.lon],g.m],{color:'#fff',weight:2,dashArray:'6 6',interactive:false}).addTo(MAPL)}
@@ -1091,6 +1122,7 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g
  if(a==='gps0'){gpsStop();return render()}
  if(a==='gh'){TGT=null;UI.gset=null;const rr=S.rounds[S.cur];if(UI.gfr&&rr&&!rr.fin){rr.at=Math.max(0,Math.min(rr.holes.length-1,(rr.at||0)+ +v));saveLocal()}else UI.gh=Math.max(1,Math.min(18,(UI.gh||1)+ +v));MAPFIT=null;return render()}
  if(a==='gset'){UI.gset=UI.gset===v?null:v;return render()}
+ if(a==='gosm'){osmLoad(true);return render()}
  if(a==='ghere'){if(!ME)return;if(ME.acc>20){UI.gerr='Das GPS ist gerade zu ungenau (±'+Math.round(ME.acc)+' m). Warte kurz oder tipp die Grünmitte auf der Karte an.';return render()}grSet(gpsHole(),'m',[+ME.lat.toFixed(7),+ME.lon.toFixed(7)]);return render()}
  if(a==='gclr')return ask('Eingemessene Grünpunkte für Loch '+gpsHole()+' löschen?',()=>{const n=gpsHole();for(const k of['f','m','b'])grSet(n,k,null);render()},'Löschen');
  if(a==='dlj'){const t=JSON.stringify({app:'Birdie Book',ver:VER,profil:S.prof,runden:S.rounds,range:S.range},null,1),u=URL.createObjectURL(new Blob([t],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download='birdie-book-'+today()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);return}

@@ -245,6 +245,9 @@ input[type=search]{width:100%}
 @keyframes spSun{from{transform:translateY(70px);opacity:.3}}
 @keyframes spRo{from{opacity:0;transform:translateX(90px) rotate(200deg)}}
 @media (prefers-reduced-motion:reduce){#splash *{animation-duration:.01s!important;animation-delay:0s!important}}
+.hlt.hn{display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:4/3;gap:2px}
+.hlt.hn .hnn{font-size:28px;line-height:1}
+.hlt.hn span{padding:0;font-size:13px;color:var(--mut)}
 </style></head><body>
 <div id="splash" class="on" role="img" aria-label="Birdie Book"><div class="glow"></div><div class="dust"><i style="left:28%;top:60%;--d:0.59s;--s:3.2px"></i><i style="left:61%;top:34%;--d:0.02s;--s:3.7px"></i><i style="left:30%;top:43%;--d:1.59s;--s:2.9px"></i><i style="left:78%;top:56%;--d:1.02s;--s:2.3px"></i><i style="left:61%;top:78%;--d:0.84s;--s:3.5px"></i><i style="left:64%;top:34%;--d:1.21s;--s:3.2px"></i><i style="left:33%;top:32%;--d:1.38s;--s:2.9px"></i><i style="left:68%;top:78%;--d:1.14s;--s:3.8px"></i><i style="left:41%;top:74%;--d:0.71s;--s:3.9px"></i><i style="left:82%;top:35%;--d:0.22s;--s:2.4px"></i><i style="left:89%;top:54%;--d:1.00s;--s:2.6px"></i><i style="left:51%;top:51%;--d:0.56s;--s:3.2px"></i><i style="left:57%;top:80%;--d:1.09s;--s:3.9px"></i><i style="left:80%;top:85%;--d:1.07s;--s:2.3px"></i></div><div class="sp-mk"><svg class="mk-s" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="spf-au" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fcefc0"/><stop offset=".32" stop-color="#e3bd60"/><stop offset=".62" stop-color="#b07f27"/><stop offset=".82" stop-color="#d9b052"/><stop offset="1" stop-color="#f6dd92"/></linearGradient><radialGradient id="spf-bl" cx=".36" cy=".32" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#f1f2ee"/><stop offset="1" stop-color="#b9c0b8"/></radialGradient><radialGradient id="spf-bg" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#14502f"/><stop offset="1" stop-color="#05190f"/></radialGradient>
 <linearGradient id="spf-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d3a26"/><stop offset=".55" stop-color="#1f6a43"/><stop offset=".75" stop-color="#e7c470"/></linearGradient>
@@ -347,7 +350,7 @@ function crsBuild(id){const s0=lsGet('gf-cs-'+id),r0=scConv(lsGet('gf-cr-'+id)),
  let N=s&&(s.N===9||s.N===18)?s.N:oh.length>=18?18:oh.length>=9?9:18;
  if(s&&Array.isArray(s.H)&&s.H.length===N){c.H=s.H.map((h,i)=>({n:i+1,par:Math.min(6,Math.max(3,+h.par||4)),si:+h.si||i+1}));c.TEES=okTees(s.TEES,N);c.shared=true;if(s.repo)c.sc={src:s.src,at:s.at,ok:s.ok};if(c.TEES&&Object.values(c.TEES).every(t=>!t.cr)){const par=c.H.reduce((a,h)=>a+h.par,0)*(N===9?2:1);for(const t of Object.values(c.TEES)){t.cr=par;t.sl=113}c.noCR=true}}
  if(!c.H){const by={};for(const h of oh)by[h.n]=h;c.H=Array.from({length:N},(_,i)=>{const h=by[i+1]||{};return{n:i+1,par:h.par>=3&&h.par<=6?h.par:4,si:h.si>=1&&h.si<=N?h.si:null}});
-  c.parOK=c.H.every((h,i)=>by[i+1]&&by[i+1].par);const sis=c.H.map(h=>h.si);if(sis.some(x=>x==null)||new Set(sis).size!==N)c.H.forEach((h,i)=>h.si=i+1);else c.siOK=true}
+  c.parOK=c.H.every((h,i)=>by[i+1]&&by[i+1].par);const sis=c.H.map(h=>h.si);if(sis.some(x=>x==null)||new Set(sis).size!==N){c.H.forEach((h,i)=>h.si=i+1);c.siUnk=true}else c.siOK=true}
  if(!c.TEES){const by={};for(const h of oh)by[h.n]=h;const par=c.H.reduce((a,h)=>a+h.par,0)*(N===9?2:1);c.TEES={s:tee('Standard','Gelb',par,113,c.H.map(h=>(by[h.n]&&by[h.n].len)||0))};c.noCR=true}
  c.ok=!!c.shared;return c}
 function crsGet(id){if(!id||!CRS[id]&&id[0]!=='n'&&id[0]!=='w'&&id[0]!=='r')return CRS.freiberg;return CRS[id]||CC[id]||(CC[id]=crsBuild(id))}
@@ -406,13 +409,14 @@ function vPlatz(){crsEnsure();const c=useCrs(profCrs()),N=c.H.length,par=crsPar(
  return top(`<button data-go="start">Zurück</button>`)+`<main class="wrap"><h1>${esc(c.n)}</h1>
  <p class="mut" style="margin-top:0">${esc(c.city)}${c.city?' · ':''}${N} Löcher · Par ${par}${lens.length?' · '+(Math.min(...lens)===Math.max(...lens)?lens[0]:Math.min(...lens)+'–'+Math.max(...lens))+' m':''}</p>
  <div class="row"><button class="btn" data-go="plaetze">Anderen Platz wählen</button>${c.web?`<a class="btn" href="${esc(/^https?:/.test(c.web)?c.web:'https://'+c.web)}" target="_blank" rel="noopener">Website</a>`:''}</div>
- ${UI.cmsg?`<p class="fine" style="color:var(--r)">${esc(UI.cmsg)}</p>`:''}${status}
- ${c.hi?`<h2>Löcher</h2><p class="fine" style="margin-top:0">Tipp auf ein Loch für Bild, Längen und Tipp vom Club.</p><div class="hl">${H.map(h=>`<button class="hlt" data-a="hk" data-v="${h.n}"><img src="${c.img(h.n)}" alt="" width="378" height="540" loading="lazy"><span><b>${h.n}</b> Par ${h.par}</span></button>`).join('')}</div>`:''}
- <h2>${c.plan?'Platzplan':'Layout'}</h2>${c.plan?`<div class="box" style="padding:8px"><img src="${c.plan}" alt="Platzplan ${esc(c.n)}" style="width:100%;height:auto;display:block;border-radius:12px">${c.legend?`<p class="fine" style="margin:8px 4px 0">${esc(c.legend)}</p>`:''}</div>`
+ ${UI.cmsg?`<p class="fine" style="color:var(--r)">${esc(UI.cmsg)}</p>`:''}
+ <h2>Platzplan</h2>${c.plan?`<div class="box" style="padding:8px"><img src="${c.plan}" alt="Platzplan ${esc(c.n)}" style="width:100%;height:auto;display:block;border-radius:12px">${c.legend?`<p class="fine" style="margin:8px 4px 0">${esc(c.legend)}</p>`:''}</div>`
   :`<div id="cmap" class="map" data-keep style="height:420px"></div><p class="fine">${Object.keys(c.line||{}).length?'Bahnen (gelb, mit Nummer) und Grüns aus OpenStreetMap auf dem Satellitenbild.':'Satellitenbild vom Platz. Die Bahnen sind in OpenStreetMap für diesen Platz noch nicht eingezeichnet.'}</p>`}
+ <h2>Löcher</h2><p class="fine" style="margin-top:0">Tipp auf ein Loch für ${c.hi?'Lochbild, Längen und Grünmaße':'Längen und die Bahn auf dem Satellitenbild'}.</p><div class="hl">${H.map((h,i)=>c.hi?`<button class="hlt" data-a="hk" data-v="${h.n}"><img src="${c.img(h.n)}" alt="" width="378" height="540" loading="lazy"><span><b>${h.n}</b> Par ${h.par}</span></button>`:`<button class="hlt hn" data-a="hk" data-v="${h.n}"><b class="hnn">${h.n}</b><span>Par ${h.par}${(TL[0]&&TL[0].len[i])?' · '+TL[0].len[i]+' m':''}</span></button>`).join('')}</div>
  <h2>Scorekarte</h2><div class="scroll"><table class="lb"><thead><tr><th style="text-align:left">Loch</th><th>Par</th><th>HCP</th>${TL.map(t=>`<th style="background:${t.bg};color:${t.fg}">${esc(t.c)}</th>`).join('')}</tr></thead><tbody>
   ${H.map((h,i)=>`<tr><td style="text-align:left"><b>${h.n}</b></td><td>${h.par}</td><td>${c.noCR&&!c.siOK&&!c.shared?'–':h.si}</td>${TL.map(t=>`<td>${t.len[i]||'–'}</td>`).join('')}</tr>`).join('')}
   <tr><td style="text-align:left"><b>Summe</b></td><td><b>${par}</b></td><td></td>${TL.map(t=>`<td><b>${t.len.every(Boolean)?t.len.reduce((a,b)=>a+b,0):'–'}</b></td>`).join('')}</tr></tbody></table></div>
+ ${status}
  ${cr.length?`<h2>Course Rating und Slope</h2><div class="scroll"><table class="lb"><thead><tr><th>Abschlag</th><th>Farbe</th><th>Länge</th><th>CR</th><th>Slope</th></tr></thead><tbody>${cr.map(t=>`<tr><td style="text-align:left">${esc(t.name)}</td><td style="text-align:left">${esc(t.c)}</td><td>${t.len.reduce((a,b)=>a+b,0)||'–'} m</td><td>${(+t.cr).toFixed(1).replace('.',',')}</td><td>${t.sl}</td></tr>`).join('')}</tbody></table></div>`:''}
  ${c.facts?`<h2>Fakten</h2><div class="box">${c.facts.map(([k,v])=>`<p style="margin:4px 0"><b>${k}:</b> ${esc(v)}</p>`).join('')}</div>`:''}
  <h2>Markierungen</h2><div class="box">${(c.mark||MARK).map(([k,v])=>`<p style="margin:6px 0"><b>${k}:</b> ${esc(v)}</p>`).join('')}${c.mark?'':'<p class="fine" style="margin-bottom:0">Allgemeine Golfregeln. Platzregeln und Abschlagsfarben stehen auf der Scorekarte bzw. am Aushang im Club.</p>'}</div>
@@ -966,15 +970,18 @@ function vGps(r){crsEnsure();useCrs(UI.gfr&&r&&!r.fin?crsOf(r):profCrs());const 
  <p class="fine">${esc(CUR.n)} · ${grCount()} von ${H.length} Grüns ${CUR.osm?'bekannt':'eingemessen'} · Satellitenbild: Esri, Maxar, Earthstar Geographics · GPS-Genauigkeit am Handy meist 3 bis 5 m</p></main>`}
 function hkCard(n){if(!CUR.hi||!CUR.hi[n-1])return'';const h=CUR.hi[n-1];
  return`<button class="hk" data-a="hk" data-v="${n}"><img src="${CUR.img(n)}" alt="" width="54" height="77" loading="lazy"><span class="tx"><b>Lochbild</b><small>Grün ${h.d} m tief · ${h.w} m breit</small></span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>`}
-function holeModal(n){if(!CUR.hi)return;const h=CUR.hi[n-1],H1=H[n-1],T=TEES;const m=$('#modal');
+function holeModal(n){const h=CUR.hi&&CUR.hi[n-1],H1=H[n-1],T=TEES,N=H.length,ln=(CUR.line||{})[n];const m=$('#modal');const seen={};
  m.innerHTML=`<div class="modal"><div class="box hm" role="dialog" aria-modal="true" aria-label="Loch ${n}">
- <div class="hmh ${n<=9?'y':'b'}"><button data-hm="${n-1}" aria-label="Vorheriges Loch"${n>1?'':' disabled'}>‹</button><div><b>Loch ${n}</b><span>Par ${H1.par} · HCP ${H1.si}</span></div><button data-hm="${n+1}" aria-label="Nächstes Loch"${n<18?'':' disabled'}>›</button></div>
- <div class="hmb"><img src="${CUR.img(n)}" alt="Lochbild Loch ${n}" width="378" height="540">
- <div class="lens">${Object.values(T).map(t=>`<span style="background:${t.bg};color:${t.fg}">${t.c} ${t.len[n-1]} m</span>`).join('')}</div>
- <p class="hmg"><b>Grün</b> ${h.d} m tief · ${h.w} m breit</p>
- <p class="fine">Zahlen im Bild: Meter vom jeweiligen Abschlag bzw. bis zum Grün laut Club-Website. Längen oben von der Scorekarte.</p></div>
+ <div class="hmh ${n<=9?'y':'b'}"><button data-hm="${n-1}" aria-label="Vorheriges Loch"${n>1?'':' disabled'}>‹</button><div><b>Loch ${n}</b><span>Par ${H1.par}${CUR.siUnk?'':' · HCP '+H1.si}</span></div><button data-hm="${n+1}" aria-label="Nächstes Loch"${n<N?'':' disabled'}>›</button></div>
+ <div class="hmb">${h?`<img src="${CUR.img(n)}" alt="Lochbild Loch ${n}" width="378" height="540">`:ln?`<div id="hmap" class="map" style="height:360px;margin-bottom:10px"></div>`:''}
+ <div class="lens">${Object.values(T).filter(t=>t.len[n-1]&&!seen[t.c]&&(seen[t.c]=1)).map(t=>`<span style="background:${t.bg};color:${t.fg}">${t.c} ${t.len[n-1]} m</span>`).join('')}</div>
+ ${h?`<p class="hmg"><b>Grün</b> ${h.d} m tief · ${h.w} m breit</p><p class="fine">Zahlen im Bild: Meter vom jeweiligen Abschlag bzw. bis zum Grün laut Club-Website. Längen oben von der Scorekarte.</p>`:ln?'<p class="fine">Bahn (gelb) und Grün aus OpenStreetMap auf dem Satellitenbild.</p>':'<p class="fine">Für dieses Loch gibt es noch kein Bild und keine eingezeichnete Bahn.</p>'}</div>
  <div class="row"><span class="sp"></span><button class="btn p" data-m="0">Schließen</button></div></div></div>`;
- m.onclick=e=>{const b=e.target.closest('[data-hm]');if(b){if(!b.disabled)holeModal(+b.dataset.hm);return}if(!e.target.closest('[data-m]')&&e.target.closest('.box'))return;m.innerHTML=''}}
+ m.onclick=e=>{const b=e.target.closest('[data-hm]');if(b){if(!b.disabled)holeModal(+b.dataset.hm);return}if(!e.target.closest('[data-m]')&&e.target.closest('.box'))return;m.innerHTML=''};
+ if(!h&&ln)loadLF().then(()=>{const el=$('#hmap');if(!el)return;const M=L.map(el,{zoomControl:false,zoomAnimation:false,attributionControl:true}).setView(ln[0],16);M.attributionControl.setPrefix(false);
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:19,maxZoom:20,attribution:'Esri, Maxar · © OpenStreetMap'}).addTo(M);
+  const pts=[...ln];const P=(CUR.poly||{})[n];if(P)pts.push(...P);setTimeout(()=>{try{M.invalidateSize();M.fitBounds(pts,{padding:[24,24],maxZoom:18,animate:false});L.polyline(ln,{color:'#f6e500',weight:3}).addTo(M);
+  if(P)L.polygon(P,{color:'#7CFC00',weight:2,fillOpacity:.15}).addTo(M);L.circleMarker(ln[0],{radius:6,color:'#fff',weight:2,fillColor:'#1b2a3a',fillOpacity:1}).bindTooltip('Abschlag',{direction:'top'}).addTo(M)}catch(e){}},30)},()=>{})}
 function grCount(c){if(c)useCrs(c);return H.filter(h=>gE(h.n).m).length}
 function mapFit(force){if(!MAP)return;const n=gpsHole(),g=gE(n),pts=[];if(ME)pts.push([ME.lat,ME.lon]);for(const k of['f','m','b'])if(g[k])pts.push(g[k]);if(g.poly&&!ME)pts.push(...g.poly);if(!ME&&(CUR.line||{})[n])pts.push(...CUR.line[n]);
  const key=CUR.id+'|'+n+'|'+(!!ME)+'|'+(!!g.m);if(!force&&MAPFIT===key)return;MAPFIT=key;

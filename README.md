@@ -28,3 +28,9 @@ Private, inoffizielle Web-App (PWA) für Runden am Golfplatz Gut Freiberg.
 ## Starten
 Reine statische Seite, kein Build nötig. Lokal: `npx serve .` oder `python3 -m http.server`.
 Hosting gratis z. B. über GitHub Pages (Settings → Pages → Branch `main`, Ordner `/`).
+
+## Marshal (Regel-Assistent, eigenes Modul)
+- Ordner `marshal/`: `regeln.js` = Regelwissen (Golfregeln 2023 in eigenen Worten, Regelnummern, Strafen, geführte Fragen, Platz-Hinweise), `marshal.js` = Oberfläche, `ki.js` = KI-Fragen (gebündelt aus `tools/ki-src.js`).
+- Die App bindet ihn nur über Knöpfe mit `data-marshal` (optional `data-crs`, `data-crsn`) ein; sonst keine Abhängigkeiten. Inhalte ändern = nur `marshal/regeln.js` bearbeiten.
+- Offline: alles außer KI. KI (Firebase AI Logic, Gemini Developer API, Gratis-Kontingent) wird erst beim ersten KI-Klick geladen, max. 40 Fragen pro Gerät und Tag.
+- KI neu bauen: `npm i firebase esbuild && npx esbuild tools/ki-src.js --bundle --minify --format=iife --outfile=marshal/ki.js`

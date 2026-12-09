@@ -270,6 +270,7 @@ const go=()=>setTimeout(done,Math.max(400,MIN-(Date.now()-t0)));if(document.read
 <div id="app"><div class="wrap"><p>Scorekarte wird geladen …</p></div></div>
 <div id="modal"></div>
 <script src="firebase-config.js"></script>
+<script src="marshal/regeln.js" defer></script><script src="marshal/marshal.js" defer></script>
 <script>
 {
 /* ===== Platzdaten (Scorekarte Gut Freiberg) ===== */
@@ -464,7 +465,7 @@ const F={
  green:{n:'Greensome',d:'beide abschlagen, dann abwechselnd',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  chap:{n:'Chapman',d:'Ballwechsel nach dem Abschlag',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  skins:{n:'Skins',d:'Lochgewinn mit Übertrag',ball:'ind',modes:{skins:100},min:2,max:4}};
-const VER='Version 15.1 · Startanimation';
+const VER='Version 16 · Regel-Assistent Marshal';
 const MODE={stroke:'Zählspiel',stable:'Stableford',match:'Matchplay',skins:'Skins'};
 
 /* ===== Hilfen ===== */
@@ -672,7 +673,7 @@ function vStart(){crsEnsure();const rs=Object.values(S.rounds).sort((a,b)=>(b.da
  ${(c=>`<button class="hk" data-go="platz" style="margin-top:10px"><img src="${c.hi?c.img(1):c.plan||'logo.svg'}" alt="" width="54" height="77" loading="lazy"><span class="tx"><b>Platz ${esc(c.n)}</b><span>${c.hi?'Lochbilder, Platzplan und Markierungen':c.plan?'Platzplan, Scorekarte und Markierungen':'Layout-Karte, Scorekarte und Markierungen'}</span></span>`)(profCrs())}<svg class="chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
  ${frFeed()}<h2>Deine Runden</h2>
  ${rs.length?shown.map(r=>{const sc=rScore(r);return`<div class="rl" role="button" tabindex="0" data-a="open" data-v="${esc(r.id)}"><div class="sc1${r.fin?'':' run'}"><b>${sc.v}</b><span>${esc(String(sc.l))}</span></div><div class="d"><b>${esc(rTitle(r))}</b><span class="mut">${rLine(r)}</span>${r.fin?'':'<br><span class="fine">läuft noch</span>'}</div><svg class="chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg><button class="x" aria-label="Runde löschen" data-a="del" data-v="${esc(r.id)}">✕</button></div>`}).join('')+(rs.length>5?`<button class="btn" style="margin-top:10px" data-a="allr">${UI.allr?'Weniger anzeigen':'Alle '+rs.length+' Runden anzeigen'}</button>`:''):'<p class="mut">Noch keine Runde gespeichert. Starte oben deine erste.</p>'}
- <p class="fine" style="margin-top:22px"><span class="pill" id="sync">${esc(SYNC)}</span></p>
+ <p class="fine" style="margin-top:22px"><span class="pill" id="sync">${esc(SYNC)}</span> <button class="mlink" data-marshal data-crs="${esc(profCrs().id)}" data-crsn="${esc(profCrs().n)}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M10 8h6M10 12h4"/></svg>Golfregeln</button></p>
  <p class="fine">Private, inoffizielle App. Platzdaten von den Scorekarten der Clubs, von Spielern eingetragen bzw. aus OpenStreetMap (© OpenStreetMap-Mitwirkende).</p><p class="fine">${VER}</p></main>`}
 
 function newDraft(){const p=S.prof,c=profCrs();return{crs:c.id,fmt:'zaehl',mode:'stroke',holes:'18',date:today(),allow:null,ov:{},players:[{name:p.name||'Ich',hi:p.hi??'',tee:teeFor(c),team:'A'}]}}
@@ -725,7 +726,7 @@ function vHole(r){const C=ctx(r);let i=Math.min(r.at||0,C.N-1);const n=C.hs[i],h
   <div class="info">${esc(e.sub)} · Vorgabe ${C.ph[e.k]}${c.done&&!c.x?` · netto ${c.net}${r.mode==='stable'||r.mode==='stroke'?` · ${c.pts} P`:''}`:''}${c.x?' · gestrichen':''}</div></div>
   <div class="stp">${xOK?`<button class="xb" data-a="sx" data-v="${e.k}" aria-label="Loch streichen" aria-pressed="${!!c.x}">${c.x?'Gestrichen':'Strich'}</button>`:''}<button data-a="sc" data-k="${e.k}" data-v="-1" aria-label="Ein Schlag weniger">−</button><output>${g==null?'–':g===0?'X':g}</output><button data-a="sc" data-k="${e.k}" data-v="1" aria-label="Ein Schlag mehr">+</button></div></div>`}).join('')}
  ${C.f.tp==='scr'?drvPick(r,C,i):''}
- ${statBox(r,C,i)}${gpsBox(C,i)}</section>
+ ${statBox(r,C,i)}${gpsBox(C,i)}<div style="text-align:right;padding:0 6px"><button class="mlink" data-marshal data-crs="${esc(crsOf(r).id)}" data-crsn="${esc(crsOf(r).n)}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M10 8h6M10 12h4"/></svg>Regelfrage?</button></div></section>
  <div class="row"><button class="btn" data-a="hole" data-v="${i-1}"${i?'':' disabled style="visibility:hidden"'}>‹ Loch ${i?C.hs[i-1]:''}</button><span class="sp"></span>${i<C.N-1?`<button class="btn p" data-a="hole" data-v="${i+1}">Loch ${C.hs[i+1]} ›</button>`:`<button class="btn p" data-a="fin">Runde beenden</button>`}</div></main>`}
 function drvPick(r,C,i){const t=C.teams.find(t=>t.k===UI.se)||C.teams[0];const dv=(r.drv=r.drv||{})[t.k]||[];const cnt=t.members.map(m=>dv.filter(x=>x===m).length);
  return`<div class="st"><h3>Drive von (${esc(t.name)})</h3><div class="chips">${t.members.map((m,j)=>`<button class="chip" data-a="drv" data-k="${t.k}" data-v="${m}" aria-pressed="${dv[i]===m}">${esc(r.players[m].name)} · ${cnt[j]}×</button>`).join('')}</div>${C.f.tx&&C.N===18?`<p class="fine">Texas: jeder Spieler mindestens ${C.f.tx} Drives.</p>`:''}</div>`}

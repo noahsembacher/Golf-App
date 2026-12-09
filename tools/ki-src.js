@@ -1,0 +1,43 @@
+// Quelle für marshal/ki.js (KI-Fragen des Marshal über Firebase AI Logic + Gemini Developer API).
+// Neu bauen:  npm i firebase esbuild && npx esbuild tools/ki-src.js --bundle --minify --format=iife --outfile=marshal/ki.js
+// Wird vom Marshal erst geladen, wenn jemand online eine KI-Frage stellt. Stellt window.MARSHAL_KI_SDK.ask(frage, kontext) bereit.
+// Einstellungen optional in window.MARSHAL_KI_CFG = {modelle:[...], recaptcha:'<reCAPTCHA-v3-Websiteschlüssel für App Check>'}.
+import {initializeApp} from 'firebase/app';
+import {getAI, getGenerativeModel, GoogleAIBackend} from 'firebase/ai';
+import {initializeAppCheck, ReCaptchaV3Provider} from 'firebase/app-check';
+
+const cfg = window.MARSHAL_KI_CFG || {};
+const MODELLE = cfg.modelle || ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+const app = initializeApp(window.FB_CONFIG, 'marshal');
+if (cfg.recaptcha) initializeAppCheck(app, {provider: new ReCaptchaV3Provider(cfg.recaptcha), isTokenAutoRefreshEnabled: true});
+const ai = getAI(app, {backend: new GoogleAIBackend()});
+
+function system() {
+  const M = window.MARSHAL_REGELN || {R: {}};
+  const liste = Object.values(M.R).map(r => `Regel ${r.r}: ${r.t}`).join('\n');
+  return `Du bist der "Marshal", ein freundlicher Regel-Assistent auf dem Golfplatz in einer österreichischen Golf-App.
+Antworte auf Deutsch, kurz und klar (höchstens etwa 120 Wörter), so dass man es auf dem Platz am Handy schnell lesen kann.
+Stütze dich ausschließlich auf die offiziellen Golfregeln von R&A und USGA (Ausgabe 2023, gültig bis Ende 2027) und die Definitionen dazu.
+Nenne immer die passende Regelnummer im Format "Regel 17.1d" und die Strafe (z. B. "1 Strafschlag", "Grundstrafe: 2 Strafschläge im Zählspiel, Lochverlust im Lochspiel" oder "straflos").
+Wenn es mehrere Möglichkeiten gibt, zähle sie als kurze Liste auf.
+Erwähne, wenn Platzregeln des Clubs etwas ändern könnten. Wenn du unsicher bist oder die Frage nicht genug Angaben hat, sag das und frag nach dem fehlenden Detail (z. B. Farbe der Pfähle, wo der Ball liegt).
+Zitiere keine langen Regeltexte wörtlich, sondern erkläre in eigenen Worten.
+Beantworte nur Fragen zu Golfregeln, Etikette und Handicap. Alles andere lehnst du freundlich ab.
+Themen, die die App schon offline erklärt (zur Orientierung):
+${liste}`;
+}
+
+async function ask(frage, k) {
+  const text = (k && k.platz ? `Platz: ${k.platz}\n` : '') + `Frage: ${frage}`;
+  let last;
+  for (const m of MODELLE) {
+    try {
+      const model = getGenerativeModel(ai, {model: m, systemInstruction: system(), generationConfig: {temperature: 0.2, maxOutputTokens: 700}});
+      const r = await model.generateContent(text);
+      const t = r.response.text();
+      if (t && t.trim()) return t.trim();
+    } catch (e) { last = e; if (!/not found|404|model/i.test(String(e && e.message))) throw e }
+  }
+  throw last || new Error('Keine Antwort');
+}
+window.MARSHAL_KI_SDK = {ask};

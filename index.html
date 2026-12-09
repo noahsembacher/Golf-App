@@ -249,10 +249,10 @@ const HI=[
 const TC={'Weiß':['#ffffff','#1b2a3a'],'Gelb':['#f6e500','#1b2a3a'],'Blau':['#2f6eb5','#ffffff'],'Rot':['#e2414b','#ffffff'],'Schwarz':['#1b1b1b','#ffffff'],'Orange':['#f28c28','#1b2a3a'],'Grün':['#2f8f4e','#ffffff'],'Gold':['#c9a227','#1b2a3a']};
 const tee=(name,c,cr,sl,len)=>({name,c,bg:TC[c][0],fg:TC[c][1],cr,sl,len});
 const CRS={
- freiberg:{id:'freiberg',n:'Gut Freiberg',city:'Ludersdorf-Wilfersdorf bei Gleisdorf',lat:47.125,lon:15.675,kw:['freiberg'],H:H0,TEES:T0,hi:HI,img:n=>'holes/loch'+n+'.webp',plan:'holes/platz.webp',
+ freiberg:{id:'freiberg',osmId:'w180724627',n:'Gut Freiberg',city:'Ludersdorf-Wilfersdorf bei Gleisdorf',lat:47.12682,lon:15.66416,kw:['freiberg'],H:H0,TEES:T0,hi:HI,img:n=>'holes/loch'+n+'.webp',plan:'holes/platz.webp',
   mark:[['Abschläge','Herren gelb und weiß, Damen rot und blau, Kids gold.'],['Entfernungen am Abschlag','gelten bis Grünmitte.'],['Pflöcke und Bodenmarkierungen','gelten bis Grünanfang: grüner Pfahl mit 1 weißen Ring = 100 m, 2 Ringe = 150 m, 3 Ringe = 200 m (links und rechts der Bahn).']],
   src:'Scorekarte, Lochbilder, Tipps und Platzplan vom Golfclub Gut Freiberg.'},
- almenland:{id:'almenland',n:'Almenland',city:'Fladnitz an der Teichalm',lat:47.287,lon:15.474,est:true,kw:['almenland'],
+ almenland:{id:'almenland',osmId:'w191928753',n:'Almenland',city:'Fladnitz an der Teichalm',lat:47.27684,lon:15.49226,kw:['almenland'],
   H:[[4,1],[4,7],[4,17],[3,11],[5,13],[5,5],[3,15],[5,9],[4,3],[4,12],[3,14],[5,8],[4,2],[4,6],[3,10],[5,16],[4,4],[3,18]].map((a,i)=>({n:i+1,par:a[0],si:a[1]})),
   TEES:{w:tee('Herren','Weiß',72.8,124,[402,381,280,194,452,524,153,447,402,311,185,505,426,428,174,447,400,157]),
    gh:tee('Herren','Gelb',69.4,118,[381,325,246,164,452,490,139,413,362,282,143,487,332,357,157,424,340,145]),
@@ -263,6 +263,12 @@ const CRS={
   facts:[['Gegründet','2004'],['Architekt','Michael Pinner'],['Saison','März bis November']],
   src:'Scorekarte, Platzdaten und Lageplan vom Golfclub Almenland.'}};
 CRS.almenland.hi=null;
+/* Eingebaute Plätze: Grüns und Bahnen aus OpenStreetMap dazunehmen, wenn vorhanden */
+function crsOsmMix(c){const o=lsGet('gf-co-'+c.osmId),lay=o&&o.layouts&&o.layouts[0];if(!lay)return;c.gr={};c.line={};
+ for(const h of lay.holes){if(h.n>c.H.length)continue;if(h.gr)c.gr[h.n]=h.gr;if(h.line)c.line[h.n]=h.line}c.osm=true}
+function crsOsmLoad(c){if(!c.osmId)return Promise.resolve();if(lsGet('gf-co-'+c.osmId)){crsOsmMix(c);return Promise.resolve()}
+ return fetch('data/at/c/'+c.osmId+'.json').then(r=>r.ok?r.json():null).then(j=>{if(j){lsSet('gf-co-'+c.osmId,j);crsOsmMix(c)}},()=>{})}
+Object.values(CRS).forEach(c=>{try{crsOsmMix(c)}catch(e){}});
 let H=H0,TEES=T0,CUR=CRS.freiberg;const CC={};let CLIST=null,CSHARED={},CSUB=null;
 function lsGet(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
 function lsSet(k,o){try{localStorage.setItem(k,JSON.stringify(o))}catch(e){}}
@@ -290,14 +296,14 @@ function snap(c){return CRS[c.id]?null:{id:c.id,n:c.n,lat:c.lat,lon:c.lon,H:c.H,
 /* Liste aller Plätze laden (einmal, dann aus dem Speicher) */
 function crsListLoad(force){if(CLIST&&!force)return Promise.resolve(CLIST);const ls=lsGet('gf-clist');if(ls&&!force){CLIST=ls}
  return fetch('data/at/courses.json',{cache:'no-cache'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{if(j&&Array.isArray(j.list)){CLIST=j;lsSet('gf-clist',j)}return CLIST},()=>CLIST)}
-function crsDetailLoad(id){if(CRS[id])return Promise.resolve();const jobs=[];
+function crsDetailLoad(id){if(CRS[id])return crsOsmLoad(CRS[id]);const jobs=[];
  if(!lsGet('gf-co-'+id)&&/^[nwr]\d+$/.test(id))jobs.push(fetch('data/at/c/'+id+'.json').then(r=>r.ok?r.json():null).then(j=>{if(j)lsSet('gf-co-'+id,j)},()=>{}));
  if(FB&&ACC.user)jobs.push(FB.d('courses/'+id).get().then(d=>{if(d&&d.j)try{lsSet('gf-cs-'+id,JSON.parse(d.j))}catch(e){}},()=>{}));
  return Promise.all(jobs).then(()=>{delete CC[id]})}
 /* Welche Plätze schon eine geteilte Scorekarte haben */
 function crsSharedWatch(){if(CSUB||!FB||!ACC.user)return;try{CSUB=FB.c('courses').listen(ds=>{CSHARED={};for(const d of ds){CSHARED[d.id]={n:d.n,upd:d.upd};const o=lsGet('gf-cs-'+d.id);
  if(!o||(o.upd||0)<(d.upd||0))try{const j=JSON.parse(d.j);j.upd=d.upd;lsSet('gf-cs-'+d.id,j);delete CC[d.id]}catch(e){}}if(['plaetze','platz','neu','start'].includes(LASTV))render()},()=>{CSUB=null})}catch(e){}}
-function crsEnsure(){if(ACC.user)crsSharedWatch();const id=S.prof.crs;if(!id||CRS[id]||UI['ld'+id])return;UI['ld'+id]=1;crsDetailLoad(id).then(()=>{if(['start','platz','gps','neu'].includes(LASTV))render()})}
+function crsEnsure(){if(ACC.user)crsSharedWatch();const id=S.prof.crs||'freiberg';if(UI['ld'+id])return;UI['ld'+id]=1;crsDetailLoad(id).then(()=>{if(['start','platz','gps','neu'].includes(LASTV))render()})}
 function crsPick(id){UI.cmsg='';const c=crsGet(id);S.prof.crs=id;const L=S.prof.crsr=(S.prof.crsr||[]).filter(x=>x!==id);L.unshift(id);L.length=Math.min(L.length,8);
  if(!CRS[id]){const e=(CLIST&&CLIST.list||[]).find(x=>x.id===id);if(e){S.prof.crsl=Object.assign({},S.prof.crsl||{});S.prof.crsl[id]={n:e.n,city:e.city,lat:e.lat,lon:e.lon,web:e.web||''}}}
  S.prof.upd=Date.now();saveLocal();queue('profil');
@@ -307,7 +313,7 @@ function crsPick(id){UI.cmsg='';const c=crsGet(id);S.prof.crs=id;const L=S.prof.
 const dKm=(a,b)=>geoDist(a,b)/1000;
 function vPlaetze(){crsListLoad().then(l=>{if(l&&LASTV==='plaetze'&&!UI.cl){UI.cl=1;render()}});crsSharedWatch();
  const q=(UI.cq||'').trim().toLowerCase(),all=(CLIST&&CLIST.list)||[],near=UI.near,cur=S.prof.crs||'freiberg';
- const hide=x=>Object.values(CRS).some(c=>c.kw.some(k=>x.n.toLowerCase().includes(k)));
+ const hide=x=>Object.values(CRS).some(c=>c.osmId===x.id||c.kw.some(k=>x.n.toLowerCase().includes(k)));
  const item=(id,n,sub,badge)=>`<button class="rl" style="width:100%;text-align:left;font:inherit;color:inherit;border:0" data-a="cpick" data-v="${esc(id)}"><div class="d"><b>${esc(n)}</b><span class="mut">${sub}</span></div>${badge}<svg class="chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>`;
  const bd=(t,ok)=>`<span class="pill" style="flex:none;${ok?'background:#e3f4ea;color:#1f8a55':''}">${t}</span>`;
  const st=x=>CRS[x.id]||CSHARED[x.id]?bd('Scorekarte',1):x.h?bd(x.h+' Löcher'):'';
@@ -331,7 +337,7 @@ function vPlatz(){crsEnsure();const c=useCrs(profCrs()),N=c.H.length,par=crsPar(
  const status=CRS[c.id]?'':`<div class="box"><b>${c.shared?'Scorekarte vorhanden':'Scorekarte fehlt noch'}</b><p class="mut" style="margin:4px 0 10px">${c.shared?'Von einem Spieler der App eingetragen. Fehler gefunden? Einfach korrigieren.':c.osmH?`Aus OpenStreetMap: ${c.osmH} Bahnen${c.parOK?' mit Par':''}${c.siOK?' und Handicap':''}. Course Rating und Slope fehlen, die Netto-Wertung ist deshalb nur ungefähr.`:'Für diesen Platz gibt es noch keine Bahnen. Trag Par, Handicap und Längen von der Scorekarte ein, dann klappt alles wie gewohnt.'}</p>
   <button class="btn${c.shared?'':' p'}" data-a="cedit">${c.shared?'Scorekarte bearbeiten':'Scorekarte eintragen'}</button>${ACC.user?'':'<p class="fine">Zum Teilen mit allen bitte im Profil anmelden.</p>'}</div>`;
  return top(`<button data-go="start">Zurück</button>`)+`<main class="wrap"><h1>${esc(c.n)}</h1>
- <p class="mut" style="margin-top:0">${esc(c.city)}${c.city?' · ':''}${N} Löcher · Par ${par}${lens.length?' · '+Math.min(...lens)+'–'+Math.max(...lens)+' m':''}</p>
+ <p class="mut" style="margin-top:0">${esc(c.city)}${c.city?' · ':''}${N} Löcher · Par ${par}${lens.length?' · '+(Math.min(...lens)===Math.max(...lens)?lens[0]:Math.min(...lens)+'–'+Math.max(...lens))+' m':''}</p>
  <div class="row"><button class="btn" data-go="plaetze">Anderen Platz wählen</button>${c.web?`<a class="btn" href="${esc(/^https?:/.test(c.web)?c.web:'https://'+c.web)}" target="_blank" rel="noopener">Website</a>`:''}</div>
  ${UI.cmsg?`<p class="fine" style="color:var(--r)">${esc(UI.cmsg)}</p>`:''}${status}
  ${c.hi?`<h2>Löcher</h2><p class="fine" style="margin-top:0">Tipp auf ein Loch für Bild, Längen und Tipp vom Club.</p><div class="hl">${H.map(h=>`<button class="hlt" data-a="hk" data-v="${h.n}"><img src="${c.img(h.n)}" alt="" width="378" height="540" loading="lazy"><span><b>${h.n}</b> Par ${h.par}</span></button>`).join('')}</div>`:''}
@@ -347,13 +353,13 @@ function vPlatz(){crsEnsure();const c=useCrs(profCrs()),N=c.H.length,par=crsPar(
 const MARK=[['Weiße Pfähle oder Linien','Aus (Out of Bounds): Schlag und Distanz, also 1 Strafschlag und vom letzten Ort neu spielen.'],['Gelbe Pfähle oder Linien','Penalty Area: 1 Strafschlag, Ball hinter der Penalty Area auf der Linie zur Fahne oder von dort neu.'],['Rote Pfähle oder Linien','Penalty Area: wie gelb, zusätzlich seitlich innerhalb von 2 Schlägerlängen droppen.'],['Blaue Linie oder blaue Pfähle','Boden in Ausbesserung: straflose Erleichterung.'],['Grün-weiße oder grüne Pfähle','Spielverbot (z. B. Biotop): Erleichterung nehmen, nicht hineinspielen.'],['Abschlagsfarben','Meist Herren weiß und gelb, Damen blau und rot. Welche Farbe welche Länge hat, steht auf der Scorekarte.']];
 let CMAP=null;
 function cmapSync(){const el=$('#cmap');if(!el){if(CMAP){CMAP.remove();CMAP=null}return}
- if(!window.L){loadLF().then(cmapSync,()=>{});return}if(CMAP&&CMAP.getContainer()===el)return;if(CMAP){CMAP.remove();CMAP=null}
- const c=profCrs();CMAP=L.map(el,{zoomControl:false});L.control.zoom({position:'topright'}).addTo(CMAP);
+ if(!window.L){loadLF().then(cmapSync,()=>{});return}const c=profCrs(),key=c.id+'|'+Object.keys(c.line||{}).length;if(CMAP&&CMAP.getContainer()===el&&CMAP._bb===key)return;if(CMAP){CMAP.remove();CMAP=null}
+CMAP=L.map(el,{zoomControl:false}).setView([c.lat,c.lon],15);CMAP._bb=key;L.control.zoom({position:'topright'}).addTo(CMAP);
  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:19,maxZoom:20,attribution:'Esri, Maxar, Earthstar Geographics · © OpenStreetMap'}).addTo(CMAP);CMAP.attributionControl.setPrefix(false);
  const pts=[];for(const[n,l]of Object.entries(c.line||{})){L.polyline(l,{color:'#f6e500',weight:3,opacity:.9}).addTo(CMAP);pts.push(...l);
   const t=l[0];L.marker(t,{icon:L.divIcon({className:'',html:`<span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:12px;background:#1b2a3a;color:#fff;font:600 13px system-ui;border:2px solid #fff">${n}</span>`,iconSize:[24,24],iconAnchor:[12,12]})}).addTo(CMAP)}
  for(const g of Object.values(c.gr||{}))if(g.m)L.circleMarker(g.m,{radius:5,color:'#fff',weight:2,fillColor:'#2f8f4e',fillOpacity:1}).addTo(CMAP);
- if(pts.length>1)CMAP.fitBounds(pts,{padding:[20,20]});else CMAP.setView([c.lat,c.lon],15)}
+ const fit=()=>{if(!CMAP)return;CMAP.invalidateSize();if(pts.length>1)CMAP.fitBounds(pts,{padding:[20,20],animate:false})};fit();setTimeout(fit,80)}
 /* Scorekarte eintragen/bearbeiten: wird lokal und (angemeldet) für alle gespeichert */
 function ceNew(){const c=profCrs(),N=c.H.length;const T=c.noCR?Object.values(c.TEES).map(t=>({name:'Herren',c:'Gelb',cr:'',sl:'',len:t.len.map(x=>x||'')})):Object.values(c.TEES).map(t=>({name:t.name,c:t.c,cr:t.cr??'',sl:t.sl??'',len:t.len.slice()}));
  return{id:c.id,n:c.n,city:c.city,N,H:c.H.map(h=>({par:h.par,si:c.siOK||c.shared?h.si:''})),T}}
@@ -894,12 +900,14 @@ function mapSync(){const el=$('#map');if(!el){return}
   MAP.attributionControl.setPrefix(false);MAPL=L.layerGroup().addTo(MAP);
   MAP.on('click',e=>{const p=[+e.latlng.lat.toFixed(7),+e.latlng.lng.toFixed(7)];if(UI.gset){grSet(gpsHole(),UI.gset,p);UI.gset=null}else TGT={lat:p[0],lon:p[1]};render()});
   mapFit(true)}
+ try{
  MAPL.clearLayers();const n=gpsHole(),g=grOf(n),ln=(CUR.line||{})[n];if(ln)L.polyline(ln,{color:'#f6e500',weight:2,opacity:.75,dashArray:'4 6',interactive:false}).addTo(MAPL);
  if(ME){L.circle([ME.lat,ME.lon],{radius:ME.acc,color:'#4aa3ff',weight:1,fillOpacity:.12,interactive:false}).addTo(MAPL);L.circleMarker([ME.lat,ME.lon],{radius:8,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1,interactive:false}).addTo(MAPL)}
  for(const k of['f','m','b'])if(g[k])L.circleMarker(g[k],{radius:k==='m'?9:6,color:'#fff',weight:2,fillColor:k==='m'?'#f2c230':'#e2414b',fillOpacity:1,interactive:false}).bindTooltip(GN[k],{permanent:k==='m',direction:'top',offset:[0,-8]}).addTo(MAPL);
  if(ME&&g.m){L.polyline([[ME.lat,ME.lon],g.m],{color:'#fff',weight:2,dashArray:'6 6',interactive:false}).addTo(MAPL)}
  if(TGT){L.circleMarker([TGT.lat,TGT.lon],{radius:7,color:'#fff',weight:2,fillColor:'#2f8f4e',fillOpacity:1,interactive:false}).addTo(MAPL);
   const lines=[];if(ME)lines.push([[ME.lat,ME.lon],[TGT.lat,TGT.lon]]);if(g.m)lines.push([[TGT.lat,TGT.lon],g.m]);lines.forEach(l=>L.polyline(l,{color:'#9be7b0',weight:2,interactive:false}).addTo(MAPL))}
+ }catch(e){setTimeout(()=>{if(LASTV==='gps')mapSync()},300)}
  setTimeout(()=>MAP&&MAP.invalidateSize(),0);mapFit(false)}
 function grSet(n,k,p){let G;if(CUR.id==='freiberg')G=S.prof.gr=Object.assign({},S.prof.gr||{});else{const A=S.prof.grc=Object.assign({},S.prof.grc||{});G=A[CUR.id]=Object.assign({},A[CUR.id]||{})}G[n]=Object.assign({},G[n]||{});if(p)G[n][k]=p;else delete G[n][k];S.prof.upd=Date.now();saveLocal();queue('profil')}
 

@@ -14,6 +14,9 @@ Private, inoffizielle Web-App (PWA) für Runden am Golfplatz Gut Freiberg.
 - GPS: Schlaglänge messen (Start am Ball, Distanz live, als Drive-Länge eintragen); Bildschirm bleibt während der Runde an (Profil)
 - Letzte Mitspieler mit einem Tipp hinzufügen, Notizen pro Runde, Ergebnis als Text teilen
 - GPS-Karte (Satellitenbild Esri, Leaflet in `vendor/`): Standort, Distanz zum Grün vorne/Mitte/hinten, Messpunkt; Grünpunkte misst man selbst ein (Profil `gr`)
+- Plätze: Gut Freiberg und Almenland fest eingebaut (`CRS` in index.html). Alle Plätze in Österreich aus OpenStreetMap: `tools/osm-at.mjs` baut `data/at/courses.json` (Liste) und `data/at/c/<id>.json` (Bahnen, Par/HCP wo eingetragen, Grüns mit vorne/Mitte/hinten und Umriss). Läuft als GitHub Action (`.github/workflows/plaetze.yml`) monatlich und bei Änderungen am Skript. Daten © OpenStreetMap-Mitwirkende, ODbL
+- Fehlende Scorekarten (Par, HCP, Längen, CR/Slope) tragen Spieler in der App ein; geteilt über Firestore `courses/<id>` `{j, n, by, upd}` (lesen und schreiben für alle Angemeldeten, kein Löschen)
+- Runden speichern `crs` (Platz-ID) und bei nicht eingebauten Plätzen eine Kopie der Scorekarte `cs`
 - Gesamtkonzept und Roadmap: `KONZEPT.md`
 - Live-Stand per geheimem Link teilen (`?live=<code>`), Flightpartner sehen Stand und Scorekarte ohne Anmeldung
 

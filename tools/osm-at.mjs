@@ -73,7 +73,7 @@ for (const c of courses) {
       if (gr) {
         const m = gr.c, d = xy(prev, end), L = Math.hypot(d[0], d[1]) || 1, u = [d[0] / L, d[1] / L];
         let lo = 0, hi = 0; for (const p of gr.g) { const v = xy(m, p), s = v[0] * u[0] + v[1] * u[1]; lo = Math.min(lo, s); hi = Math.max(hi, s); }
-        o.gr = { f: r6(ll(m, [u[0] * lo, u[1] * lo])), m: r6(m), b: r6(ll(m, [u[0] * hi, u[1] * hi])) };
+        o.gr = { f: r6(ll(m, [u[0] * lo, u[1] * lo])), m: r6(m), b: r6(ll(m, [u[0] * hi, u[1] * hi])), p: gr.g.map(r6) };
       } else o.gr = { m: r6(end) };
       return o;
     });

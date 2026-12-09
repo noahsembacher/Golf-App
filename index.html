@@ -322,8 +322,8 @@ const CRS={
    rd:tee('Damen','Rot',71.8,124,[325,295,225,147,405,463,122,379,339,254,122,457,319,325,137,384,288,136])},
   plan:'holes/almenland/platz.webp',legend:'A Clubhaus „Postwirt“ · B Parkplatz · C Putting Green · D Driving Range · E Pitching Green · F Übungsbunker · Blitz = Blitzschutzhütte',
   facts:[['Gegründet','2004'],['Architekt','Michael Pinner'],['Saison','März bis November']],
-  src:'Scorekarte, Platzdaten und Lageplan vom Golfclub Almenland.'}};
-CRS.almenland.hi=null;
+  src:'Scorekarte, Platzdaten, Lochbilder und Lageplan vom Golfclub Almenland.'}};
+CRS.almenland.hi=[{d:27,w:19},{d:25,w:24},{d:27,w:19},{d:31,w:16},{d:27,w:22},{d:28,w:26},{d:31,w:21},{d:27,w:22},{d:33,w:16},{d:20,w:22},{d:30,w:18},{d:30,w:19},{d:27,w:24},{d:28,w:21},{d:28,w:24},{d:23,w:20},{d:29,w:20},{d:26,w:24}];CRS.almenland.img=n=>'holes/almenland/loch'+n+'.webp';
 /* Eingebaute Plätze: Grüns und Bahnen aus OpenStreetMap dazunehmen, wenn vorhanden */
 function crsOsmMix(c){const o=lsGet('gf-co-'+c.osmId),lay=o&&o.layouts&&o.layouts[0];if(!lay)return;c.gr={};c.line={};
  c.poly={};for(const h of lay.holes){if(h.n>c.H.length)continue;if(h.gr){c.gr[h.n]={f:h.gr.f,m:h.gr.m,b:h.gr.b};if(h.gr.p)c.poly[h.n]=h.gr.p}if(h.line)c.line[h.n]=h.line}c.osm=true;if(CUR===c){CUR=null;useCrs(c)}}
@@ -477,7 +477,7 @@ const F={
  green:{n:'Greensome',d:'beide abschlagen, dann abwechselnd',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  chap:{n:'Chapman',d:'Ballwechsel nach dem Abschlag',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  skins:{n:'Skins',d:'Lochgewinn mit Übertrag',ball:'ind',modes:{skins:100},min:2,max:4}};
-const VER='Version 17.0 · Turniere';
+const VER='Version 17.1 · Almenland-Lochbilder';
 const MODE={stroke:'Zählspiel',stable:'Stableford',match:'Matchplay',skins:'Skins'};
 
 /* ===== Hilfen ===== */

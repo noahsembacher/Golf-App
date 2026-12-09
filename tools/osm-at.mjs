@@ -5,7 +5,7 @@ import { writeFileSync, mkdirSync, rmSync, readFileSync } from 'node:fs';
 const Q = `[out:json][timeout:600];
 area(id:3600016239)->.a;
 nwr["leisure"="golf_course"](area.a);
-out tags center bb;
+out tags bb;
 way["golf"~"^(hole|green)$"](area.a);
 out tags geom;`;
 const EPS = ['https://overpass-api.de/api/interpreter', 'https://lz4.overpass-api.de/api/interpreter', 'https://z.overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
@@ -37,7 +37,9 @@ const courses = [], holes = [], greens = [];
 for (const e of els) {
   const t = e.tags || {};
   if (t.leisure === 'golf_course') {
-    const c = e.center || (e.lat != null ? { lat: e.lat, lon: e.lon } : null); if (!c) continue;
+    const c = e.center || (e.lat != null ? { lat: e.lat, lon: e.lon } : e.bounds ? { lat: (e.bounds.minlat + e.bounds.maxlat) / 2, lon: (e.bounds.minlon + e.bounds.maxlon) / 2 } : null); if (!c) continue;
+    if (/indoor|simulator|minigolf|abenteuer|adventure|soccer|fußball|fussball|disc ?golf|frisbee/i.test(t.name || '') || t.golf === 'miniature' || t.sport === 'disc_golf') continue;
+    if (e.type === 'node' && !/golf ?(club|platz|park|anlage|resort|course)|golfclub|\bgc\b|\bgcc\b/i.test(t.name || '')) continue;
     const b = e.bounds || { minlat: c.lat, minlon: c.lon, maxlat: c.lat, maxlon: c.lon };
     courses.push({ id: e.type[0] + e.id, n: t.name || t['name:de'] || '', lat: c.lat, lon: c.lon, b: [b.minlat, b.minlon, b.maxlat, b.maxlon], city: t['addr:city'] || t['addr:place'] || '', web: t.website || t['contact:website'] || '', tg: t, holes: [] });
   } else if (e.geometry) {
@@ -78,6 +80,7 @@ for (const c of courses) {
     if (out.length) layouts.push({ k, holes: out });
   }
   const named = c.n || layouts.length; if (!named) continue;
+  if (!layouts.length && /driving ?range|übungsanlage|pitch ?& ?putt|golfrange/i.test(c.n)) continue;
   const nh = layouts.reduce((a, l) => Math.max(a, l.holes.length), 0);
   const entry = { id: c.id, n: c.n || 'Golfplatz ohne Namen', lat: +c.lat.toFixed(5), lon: +c.lon.toFixed(5), city: c.city, h: nh, par: layouts[0] ? layouts[0].holes.filter(h => h.par).length : 0 };
   if (c.web) entry.web = c.web;

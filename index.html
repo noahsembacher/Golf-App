@@ -273,7 +273,7 @@ const go=()=>setTimeout(done,Math.max(400,MIN-(Date.now()-t0)));if(document.read
 <div id="app"><div class="wrap"><p>Scorekarte wird geladen …</p></div></div>
 <div id="modal"></div>
 <script src="firebase-config.js"></script>
-<script src="marshal/regeln.js" defer></script><script src="marshal/marshal.js" defer></script>
+<script src="turnier/turnier.js" defer></script><script src="marshal/regeln.js" defer></script><script src="marshal/marshal.js" defer></script>
 <script>
 {
 /* ===== Platzdaten (Scorekarte Gut Freiberg) ===== */
@@ -477,7 +477,7 @@ const F={
  green:{n:'Greensome',d:'beide abschlagen, dann abwechselnd',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  chap:{n:'Chapman',d:'Ballwechsel nach dem Abschlag',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  skins:{n:'Skins',d:'Lochgewinn mit Übertrag',ball:'ind',modes:{skins:100},min:2,max:4}};
-const VER='Version 16.8 · Scorekarten';
+const VER='Version 17.0 · Turniere';
 const MODE={stroke:'Zählspiel',stable:'Stableford',match:'Matchplay',skins:'Skins'};
 
 /* ===== Hilfen ===== */
@@ -531,8 +531,9 @@ async function connect(){try{
 function loadFB(){return new Promise((ok,no)=>{if(window.GFB)return ok();const s=document.createElement('script');s.src='fb.js?v='+encodeURIComponent(VER);s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
 async function connectFB(){const cfg=window.FB_CONFIG;if(!cfg||!cfg.apiKey)return;
  try{await loadFB();FB=window.GFB.start(cfg)}catch(e){setSync('Offline: auf diesem Gerät gespeichert');return}
+ window.dispatchEvent(new Event('birdie-fb'));
  ACC.on=true;if(LIVECODE)watchLive();
- FB.onAuth(u=>{if(UNSUB){UNSUB();UNSUB=null}COL=null;frStop();ACC.user=u;ACC.busy=false;
+ FB.onAuth(u=>{if(UNSUB){UNSUB();UNSUB=null}COL=null;frStop();ACC.user=u;ACC.busy=false;setTimeout(()=>window.dispatchEvent(new CustomEvent('birdie-auth',{detail:u?u.uid:null})),0);
   if(!u){setSync('Nicht angemeldet: nur auf diesem Gerät gespeichert');render();return}
   if(S.owner&&S.owner!==u.uid)S=EMPTY();
   S.owner=u.uid;if(!S.prof.name&&u.displayName){S.prof.name=u.displayName.split(' ')[0];S.prof.upd=Date.now()}saveLocal();
@@ -683,6 +684,7 @@ function vStart(){crsEnsure();const rs=Object.values(S.rounds).sort((a,b)=>(b.da
  <button class="btn p big" data-a="new">Neue Runde starten</button>
  <div class="qg">${tile('gps','gps','GPS-Karte',gc?gc+' von '+gN+' Grüns':'Grüns einmessen')}${tile('range','range','Range Games',rgB.length?'Bestwert '+Math.max(...rgB)+' %':'Training')}${tile('verlauf','hist','Verlauf',hx.n?hx.n+' volle Runden':'Statistik')}${tile('freunde','fr','Freunde',ACC.user?(Object.keys(FR.ids).length?Object.keys(FR.ids).length+(Object.keys(FR.ids).length===1?' Freund':' Freunde'):'Einladen'):'Vergleichen')}</div>
  ${(c=>`<button class="hk" data-go="platz" style="margin-top:10px"><img src="${c.hi?c.img(1):c.plan||'logo.svg'}" alt="" width="54" height="77" loading="lazy"><span class="tx"><b>Platz ${esc(c.n)}</b><span>${c.hi?'Lochbilder, Platzplan und Markierungen':c.plan?'Platzplan, Scorekarte und Markierungen':'Layout-Karte, Scorekarte und Markierungen'}</span></span>`)(profCrs())}<svg class="chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+ <button class="hk" data-turnier style="margin-top:10px"><span class="tkic">${ico('trophy')}</span><span class="tx"><b>Turniere</b><span>Flights einteilen, live eintragen, Leaderboard für alle</span></span><svg class="chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
  ${frFeed()}<h2>Deine Runden</h2>
  ${rs.length?shown.map(r=>{const sc=rScore(r);return`<div class="rl" role="button" tabindex="0" data-a="open" data-v="${esc(r.id)}"><div class="sc1${r.fin?'':' run'}"><b>${sc.v}</b><span>${esc(String(sc.l))}</span></div><div class="d"><b>${esc(rTitle(r))}</b><span class="mut">${rLine(r)}</span>${r.fin?'':'<br><span class="fine">läuft noch</span>'}</div><svg class="chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg><button class="x" aria-label="Runde löschen" data-a="del" data-v="${esc(r.id)}">✕</button></div>`}).join('')+(rs.length>5?`<button class="btn" style="margin-top:10px" data-a="allr">${UI.allr?'Weniger anzeigen':'Alle '+rs.length+' Runden anzeigen'}</button>`:''):'<p class="mut">Noch keine Runde gespeichert. Starte oben deine erste.</p>'}
  <p class="fine" style="margin-top:22px"><span class="pill" id="sync">${esc(SYNC)}</span> <button class="mlink" data-marshal data-crs="${esc(profCrs().id)}" data-crsn="${esc(profCrs().n)}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M10 8h6M10 12h4"/></svg>Golfregeln</button></p>
@@ -1386,6 +1388,26 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&
 window.addEventListener('hashchange',render);
 document.addEventListener('visibilitychange',wakeSync);
 window.addEventListener('offline',()=>{if(COL&&FB)setSync(3)});window.addEventListener('online',()=>{if(COL&&FB)setSync(PEND?2:1)});
+/* ===== Schnittstelle für Plugins (z. B. turnier/). Plugins sehen nur dieses Objekt, nicht die Interna der App. ===== */
+window.BirdieApp={
+ fb:()=>FB,user:()=>ACC.user,ready:()=>ACC.on,name:myName,hi:()=>S.prof.hi??'',F,MODE,today,dDE,pHI,sgn,
+ crsNow:()=>{const c=profCrs();return{id:c.id,n:c.n,city:c.city||''}},
+ crsFind:async q=>{const n=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''),w=n(q).trim(),seen=new Set(),out=[];
+  const add=(id,nm,city)=>{if(!seen.has(id)&&(!w||n(nm+' '+city).includes(w))){seen.add(id);out.push({id,n:nm,city:city||''})}};
+  Object.values(CRS).forEach(c=>add(c.id,c.n,c.city));Object.entries(S.prof.crsl||{}).forEach(([id,e])=>add(id,e.n,e.city));
+  if(w){try{await crsListLoad()}catch(e){}((CLIST&&CLIST.list)||[]).forEach(e=>add(e.id,e.n,e.city))}return out.slice(0,30)},
+ course:async id=>{try{await crsDetailLoad(id)}catch(e){}if(!CRS[id])delete CC[id];const c=crsGet(id);
+  return{id:c.id,n:c.n,N:c.H.length,par:crsPar(c),H:c.H.map(h=>({n:h.n,par:h.par,si:h.si})),TEES:Object.fromEntries(Object.entries(c.TEES).map(([k,t])=>[k,{name:t.name,c:t.c,bg:t.bg,fg:t.fg,cr:t.cr,sl:t.sl}])),noCR:!!c.noCR,cs:snap(c),tee:teeFor(c)}},
+ calc:r=>{const prev=CUR;try{const C=ctx(r),N=C.N,rng=[[N-9,N],[N-6,N],[N-3,N],[N-1,N]];
+  return{N,par:C.par,hs:C.hs,pars:C.hs.map(n=>H[n-1].par),al:C.al,
+   ents:C.ents.map(e=>({k:e.k,name:e.name,sub:e.sub,ph:C.ph[e.k]||0,s:C.hs.map((n,i)=>strk(C.ph[e.k]||0,C.rank[i],N))})),
+   sides:C.sides.map(sd=>({k:sd.k,name:sd.name,sub:sd.sub,ek:sd.ek,t:tot(r,C,sd),tb:N>=9?rng.map(([a,b])=>tot(r,C,sd,a,b)):[],hole:C.hs.map((n,i)=>sideHole(r,C,sd,i))}))}}
+  finally{if(prev)useCrs(prev)}},
+ mates:()=>{const m={};Object.values(S.rounds).sort((a,b)=>(a.date+a.id).localeCompare(b.date+b.id)).forEach(r=>r.players.slice(1).forEach(p=>{const n=String(p.name||'').trim();if(n)m[n.toLowerCase()]={name:n,hi:p.hi??''}}));return Object.values(m).reverse().slice(0,12)},
+ friends:()=>Object.keys(FR.ids).map(k=>{const p=FR.pub[k]||{};return{uid:k,name:p.name||'',hi:p.s&&p.s.hi!=null?String(p.s.hi):''}}).filter(x=>x.name),
+ addRound:r=>{if(!F[r.fmt])return null;const id='r'+Date.now().toString(36);const o=Object.assign({st:{},ov:{},allow:null},r,{id,at:0,fin:true});S.rounds[id]=o;save(o);render();return id},
+ login:()=>{location.hash='#profil';render()}};
+window.dispatchEvent(new Event('birdie-app'));
 render();connect();
 try{if('serviceWorker' in navigator&&window.top===window&&location.protocol==='https:'){const had=!!navigator.serviceWorker.controller;let done=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(g=>{g.update();document.addEventListener('visibilitychange',()=>{if(!document.hidden)g.update()})}).catch(()=>{})}}catch(e){}
 }

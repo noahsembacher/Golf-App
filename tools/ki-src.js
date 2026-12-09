@@ -8,7 +8,8 @@ import {initializeAppCheck, getToken, ReCaptchaV3Provider, ReCaptchaEnterprisePr
 
 const cfg = window.MARSHAL_KI_CFG || {};
 // Reihenfolge: schnelles Flash mit wenig Nachdenken, dann Flash-Lite, dann Hydrogen (alle laut Firebase ohne Bezahlkonto).
-const MODELLE = cfg.modelle || [{m: 'gemini-3.8-flash', think: 'LOW'}, {m: 'gemini-3.5-flash-lite'}, {m: 'gemini-4-hydrogen', think: 'LOW'}];
+const MODELLE = cfg.modelle || [{m: 'gemini-3.8-flash', think: 'MINIMAL'}, {m: 'gemini-3.8-flash', think: 'LOW'}, {m: 'gemini-3.5-flash-lite'}, {m: 'gemini-4-hydrogen', think: 'LOW'}];
+let gut = null; // zuletzt funktionierende Einstellung zuerst versuchen
 const app = initializeApp(window.FB_CONFIG, 'marshal');
 // Fraud Defense (früher reCAPTCHA Enterprise) ist Standard; v3 nur, wenn cfg.v3 gesetzt ist. Token nur bei Bedarf (spart Gratis-Kontingent).
 const ac = !cfg.recaptcha ? null : initializeAppCheck(app, {provider: cfg.v3 ? new ReCaptchaV3Provider(cfg.recaptcha) : new ReCaptchaEnterpriseProvider(cfg.recaptcha), isTokenAutoRefreshEnabled: false});
@@ -16,17 +17,30 @@ const ai = getAI(app, {backend: new GoogleAIBackend()});
 
 function system() {
   const M = window.MARSHAL_REGELN || {R: {}};
-  const liste = Object.values(M.R).map(r => `Regel ${r.r}: ${r.t}`).join('\n');
-  return `Du bist der "Marshal", ein freundlicher Regel-Assistent auf dem Golfplatz in einer österreichischen Golf-App.
-Antworte auf Deutsch, kurz und klar (höchstens etwa 120 Wörter), so dass man es auf dem Platz am Handy schnell lesen kann.
-Stütze dich ausschließlich auf die offiziellen Golfregeln von R&A und USGA (Ausgabe 2023, gültig bis Ende 2027) und die Definitionen dazu.
-Nenne immer die passende Regelnummer im Format "Regel 17.1d" und die Strafe (z. B. "1 Strafschlag", "Grundstrafe: 2 Strafschläge im Zählspiel, Lochverlust im Lochspiel" oder "straflos").
-Wenn es mehrere Möglichkeiten gibt, zähle sie als kurze Liste auf.
-Erwähne, wenn Platzregeln des Clubs etwas ändern könnten. Wenn du unsicher bist oder die Frage nicht genug Angaben hat, sag das und frag nach dem fehlenden Detail (z. B. Farbe der Pfähle, wo der Ball liegt).
-Zitiere keine langen Regeltexte wörtlich, sondern erkläre in eigenen Worten.
-Beantworte nur Fragen zu Golfregeln, Etikette und Handicap. Alles andere lehnst du freundlich ab.
-Themen, die die App schon offline erklärt (zur Orientierung):
-${liste}`;
+  const wissen = Object.values(M.R).map(r => `### Regel ${r.r}: ${r.t}\n${r.s}\n${(r.d || []).map(x => '- ' + x).join('\n')}\nStrafe: ${r.p}${(r.n || []).length ? '\n' + r.n.map(x => '- ' + x).join('\n') : ''}`).join('\n\n');
+  return `Du bist der „Marshal“, der Regel-Assistent einer österreichischen Golf-App. Golfer lesen deine Antwort auf dem Platz am Handy.
+
+SPRACHE UND TON
+- Deutsch, korrekte Grammatik, du-Form. Keine Begrüßung, keine Verabschiedung, keine Floskeln wie „Schönes Spiel“.
+- Kurz: höchstens etwa 90 Wörter.
+- Verwende die Begriffe der offiziellen deutschen Regelfassung: „Penalty Area“, „Aus“, „Bunker“, „Grün“, „Gelände“, „ungewöhnliche Platzverhältnisse“, „Boden in Ausbesserung“, „zeitweiliges Wasser“, „Schlag und Distanzverlust“, „Erleichterungsbereich“, „Schlägerlänge“, „nicht näher zum Loch“. Die Linie für „Zurück auf der Linie“ verläuft vom Loch durch die Stelle des Balls bzw. den Bezugspunkt (nicht „Fahnenlinie“).
+
+FORMAT (genau so, einfache Markdown-Liste erlaubt, keine Überschriften mit #)
+Erste Zeile: die Antwort in einem Satz.
+Dann bei mehreren Möglichkeiten: „Optionen:“ und je Option eine Zeile mit „- “.
+Dann eine Zeile „Strafe: …“ (z. B. straflos, 1 Strafschlag, Grundstrafe = 2 Strafschläge im Zählspiel / Lochverlust im Lochspiel).
+Letzte Zeile: „Regel X.Yz“ (die passende Regelnummer, bei mehreren durch Komma getrennt).
+
+INHALT
+- Grundlage sind ausschließlich die offiziellen Golfregeln von R&A und USGA, Ausgabe 2023 (gültig bis Ende 2027). Erfinde keine Regeln.
+- Das geprüfte Regelwissen unten ist verbindlich: Widersprich ihm nicht und nutze es zuerst.
+- Fehlt eine wichtige Angabe (z. B. Farbe der Pfähle, wo genau der Ball liegt, Zählspiel oder Lochspiel), nenne kurz beide Fälle oder frag in einem Satz nach.
+- Platzregeln erwähnst du nur, wenn sie für die Frage typisch eine Rolle spielen, in höchstens einem Satz.
+- Zitiere den Regeltext nicht wörtlich.
+- Fragen, die nichts mit Golfregeln, Etikette oder Handicap zu tun haben, lehnst du in einem Satz ab.
+
+GEPRÜFTES REGELWISSEN
+${wissen}`;
 }
 
 const frist = (p, ms, msg) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(msg)), ms))]);
@@ -39,11 +53,11 @@ async function ask(frage, k, schritt, teil) {
   }
   const text = (k && k.platz ? `Platz: ${k.platz}\n` : '') + `Frage: ${frage}`;
   const fehler = [];
-  for (const c of MODELLE) {
+  for (const c of gut ? [gut, ...MODELLE.filter(x => x !== gut)] : MODELLE) {
     const m = typeof c === 'string' ? c : c.m;
     step('Der Marshal schlägt nach …');
     try {
-      const gc = {temperature: 0.2, maxOutputTokens: 2048};
+      const gc = {temperature: 0.1, maxOutputTokens: 2048};
       if (c.think) gc.thinkingConfig = {thinkingLevel: c.think};
       const model = getGenerativeModel(ai, {model: m, systemInstruction: system(), generationConfig: gc}, {timeout: 40000});
       const r = await frist(model.generateContentStream(text), 30000, 'keine Antwort nach 30 s');
@@ -55,7 +69,7 @@ async function ask(frage, k, schritt, teil) {
         try { out += n.value.text() } catch (e) {}
         if (out) { try { teil && teil(out) } catch (e) {} }
       }
-      if (out.trim()) return out.trim();
+      if (out.trim()) { gut = c; return out.trim() }
       fehler.push(m + ': leere Antwort');
     } catch (e) {
       console.error('Marshal KI', m, e);
@@ -66,4 +80,7 @@ async function ask(frage, k, schritt, teil) {
   }
   throw new Error('Schritt 2: Die KI hat nicht geantwortet. ' + fehler.join(' | '));
 }
-window.MARSHAL_KI_SDK = {ask};
+// Vorwärmen: Sicherheits-Token schon holen, während getippt wird (spart Wartezeit beim Fragen)
+let warm = null;
+function vorwaermen() { if (ac && !warm) warm = getToken(ac, false).catch(() => { warm = null }); return warm }
+window.MARSHAL_KI_SDK = {ask, vorwaermen};

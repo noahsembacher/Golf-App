@@ -6,7 +6,7 @@
    Inhalte: marshal/regeln.js (offline). KI-Antworten: marshal/ki.js (nur mit Internet, wird erst bei Bedarf geladen).
    Die App selbst kennt nur diese Schnittstelle; hier kann unabhängig gearbeitet werden. */
 (() => {
-const VERSION = 'Marshal 1.3';
+const VERSION = 'Marshal 1.4';
 // App Check (von Firebase AI Logic erzwungen): Schlüssel aus Google Cloud Fraud Defense (früher reCAPTCHA Enterprise),
 // Typ Web, punktebasiert, Domain noahsembacher.github.io. Öffentlich, gratis bis 10.000 Prüfungen im Monat ohne Bezahlkonto.
 // (Der alte reCAPTCHA-v3-Schlüssel 6Ld_LkMu… geht nicht mehr, Firebase unterstützt reCAPTCHA Classic nicht mehr.)
@@ -43,7 +43,7 @@ const css = `
 .mr-p b{display:block;font-size:13px;color:var(--mut,#5b6878);margin-bottom:2px}
 .mr-f{font-size:13px;color:var(--mut,#5b6878);line-height:1.4;margin-top:16px}
 .mr-f a,.mr-c a{color:var(--b,#2f6eb5)}
-.mr-ki{white-space:pre-wrap;line-height:1.45}
+.mr-ki{line-height:1.45}.mr-ki p{margin:0 0 8px}.mr-ki p:last-child{margin:0}.mr-ki ul,.mr-ki ol{margin:0 0 8px}
 .mr-ld{color:var(--mut,#5b6878)}
 .grecaptcha-badge{visibility:hidden}
 .mlink{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 6px;border:0;background:none;color:var(--mut,#5b6878);font:inherit;font-size:14px}
@@ -104,10 +104,29 @@ function vRule(id) {
 }
 function vKi() {
  let body;
- if (ki.busy) body = ki.part ? `<div class="mr-c mr-ki">${link(esc(ki.part))}</div><p class="mr-ld">schreibt …</p>` : `<p class="mr-ld">${esc(ki.step || 'Der Marshal schlägt nach …')}</p>`;
+ if (ki.busy) body = ki.part ? `<div class="mr-c mr-ki">${md(ki.part)}</div><p class="mr-ld">schreibt …</p>` : `<p class="mr-ld">${esc(ki.step || 'Der Marshal schlägt nach …')}</p>`;
  else if (ki.err) body = `<div class="mr-c mr-p"><b>Keine KI-Antwort</b>${esc(ki.err)}</div><p class="mr-f">Die Regeln oben im Marshal funktionieren immer, auch ohne Internet.</p>`;
- else body = `<div class="mr-c mr-ki">${link(esc(ki.a || ''))}</div><p class="mr-f">KI-Antwort (Google Gemini). Sie kann sich irren. Prüf im Zweifel die verlinkte Regel oder frag die Spielleitung. Geschützt durch reCAPTCHA: es gelten die <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Datenschutzerklärung</a> und <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Nutzungsbedingungen</a> von Google.</p>`;
+ else body = `<div class="mr-c mr-ki">${md(ki.a || '')}</div>${related(ki.a || '')}<p class="mr-f">KI-Antwort (Google Gemini). Sie kann sich irren. Prüf im Zweifel die verlinkte Regel oder frag die Spielleitung. Geschützt durch reCAPTCHA: es gelten die <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Datenschutzerklärung</a> und <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Nutzungsbedingungen</a> von Google.</p>`;
  return `<div class="mr-h" style="margin-top:4px">Deine Frage</div><p style="margin:0 0 10px;font-weight:600">${esc(ki.q)}</p>${body}` + foot(1);
+}
+/* Einfaches Markdown der KI (fett, Listen) sicher darstellen: erst escapen, dann umwandeln */
+function md(t) {
+ const lines = esc(t).split(/\n/); let h = '', list = null;
+ const inl = x => link(x.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|\s)\*(?!\s)(.+?)\*(?=\s|[.,;:!?)]|$)/g, '$1<i>$2</i>').replace(/^#+\s*/, ''));
+ for (const l of lines) {
+  const m = l.match(/^\s*(?:[-*•]|(\d+)[.)])\s+(.*)$/);
+  if (m) { const typ = m[1] ? 'ol' : 'ul'; if (list !== typ) { if (list) h += `</${list}>`; h += `<${typ}>`; list = typ } h += `<li>${inl(m[2])}</li>`; continue }
+  if (list) { h += `</${list}>`; list = null }
+  if (l.trim()) h += `<p>${inl(l)}</p>`;
+ }
+ if (list) h += `</${list}>`;
+ return h;
+}
+/* passende Offline-Karten zu den Regelnummern in der KI-Antwort */
+function related(t) {
+ const nums = [...new Set((t.match(/Regel\s+\d{1,2}(?:\.\d+[a-z]?)?/g) || []).map(x => x.replace(/Regel\s+/, '')))];
+ const hits = Object.entries(M().R).filter(([, r]) => nums.some(n => r.r === n || (n.includes('.') && r.r.startsWith(n)))).slice(0, 4);
+ return hits.length ? `<div class="mr-h">Im Marshal nachlesen</div><div class="mr-l">${hits.map(([id, r]) => `<button class="mr-o" data-m="r:${id}"><span>${esc(r.t)}<small>Regel ${esc(r.r)}</small></span></button>`).join('')}</div>` : '';
 }
 /* „Regel 17.1d“ im KI-Text wird zum Link auf den offiziellen Text */
 function link(t) {
@@ -176,7 +195,7 @@ function open(c) {
    if (b.hasAttribute('data-mback')) { stack.pop(); return render() }
    const m = b.dataset.m; if (m === 'ki') return askKi(); go(m);
   });
-  ov.addEventListener('input', e => { if (e.target.matches('[data-mq]')) { q = e.target.value; render(true) } });
+  ov.addEventListener('input', e => { if (e.target.matches('[data-mq]')) { q = e.target.value; render(true); if (q.trim().length > 2 && navigator.onLine && RECAPTCHA) loadKi().then(() => window.MARSHAL_KI_SDK.vorwaermen && window.MARSHAL_KI_SDK.vorwaermen()).catch(() => {}) } });
   ov.addEventListener('keydown', e => { if (e.key === 'Escape') close(); if (e.key === 'Enter' && e.target.matches('[data-mq]')) { const f = search(q)[0]; if (f) go('r:' + f.id) } });
  }
  document.body.appendChild(ov); document.documentElement.style.overflow = 'hidden';

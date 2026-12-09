@@ -71,6 +71,55 @@ service cloud.firestore {
         && request.resource.data.n is string && request.resource.data.n.size() < 120
         && request.resource.data.upd is number;
     }
+    // Turniere (Modul turnier/): wer den Turnier-Link kennt, sieht Turnier und Scores (auch ohne Konto, keine Liste aller Turniere).
+    // Anlegen, ändern, abschließen und löschen darf nur die Person, die das Turnier angelegt hat (owner).
+    match /tour/{tid} {
+      allow get: if tid.size() >= 10;
+      allow list: if false;
+      allow create: if request.auth != null && tid.size() >= 10 && tid.size() <= 24
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.keys().hasOnly(['owner', 'j', 'upd', 'fin'])
+        && request.resource.data.j is string && request.resource.data.j.size() < 200000
+        && request.resource.data.fin is bool;
+      allow update: if request.auth != null && resource.data.owner == request.auth.uid
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.keys().hasOnly(['owner', 'j', 'upd', 'fin'])
+        && request.resource.data.j is string && request.resource.data.j.size() < 200000
+        && request.resource.data.fin is bool;
+      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+      // Mitspieler: tritt man mit dem geheimen Einladungscode bei, darf man Scores eintragen.
+      match /p/{uid} {
+        allow read: if request.auth != null && (request.auth.uid == uid
+          || get(/databases/$(database)/documents/tour/$(tid)).data.owner == request.auth.uid);
+        allow create, update: if request.auth != null && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['inv', 'name', 'at'])
+          && request.resource.data.name is string && request.resource.data.name.size() < 80
+          && request.resource.data.inv == get(/databases/$(database)/documents/tourkey/$(tid)).data.inv;
+        allow delete: if request.auth != null && (request.auth.uid == uid
+          || get(/databases/$(database)/documents/tour/$(tid)).data.owner == request.auth.uid);
+      }
+      // Scores pro Flight: lesen alle mit Link; eintragen Veranstalter und Mitspieler, solange das Turnier nicht abgeschlossen ist.
+      match /sc/{fid} {
+        allow read: if tid.size() >= 10;
+        allow create, update: if request.auth != null && fid.size() < 12
+          && request.resource.data.keys().hasOnly(['j', 'upd', 'by'])
+          && request.resource.data.by == request.auth.uid
+          && request.resource.data.j is string && request.resource.data.j.size() < 50000
+          && get(/databases/$(database)/documents/tour/$(tid)).data.fin == false
+          && (get(/databases/$(database)/documents/tour/$(tid)).data.owner == request.auth.uid
+            || exists(/databases/$(database)/documents/tour/$(tid)/p/$(request.auth.uid)));
+        allow delete: if request.auth != null
+          && get(/databases/$(database)/documents/tour/$(tid)).data.owner == request.auth.uid;
+      }
+    }
+    // Geheimer Einladungscode eines Turniers: nur der Veranstalter sieht ihn.
+    match /tourkey/{tid} {
+      allow read, delete: if request.auth != null && resource.data.owner == request.auth.uid;
+      allow create, update: if request.auth != null && request.resource.data.owner == request.auth.uid
+        && request.resource.data.keys().hasOnly(['owner', 'inv'])
+        && request.resource.data.inv is string && request.resource.data.inv.size() >= 10
+        && get(/databases/$(database)/documents/tour/$(tid)).data.owner == request.auth.uid;
+    }
     // Alles andere ist gesperrt.
     match /{document=**} {
       allow read, write: if false;

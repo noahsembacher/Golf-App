@@ -215,31 +215,31 @@ input[type=search]{width:100%}
 #splash *{transform-box:view-box}
 #splash .glow{position:absolute;left:50%;top:42%;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;background:radial-gradient(circle,rgba(233,201,119,.26),rgba(233,201,119,0) 65%);opacity:0;animation:spG 1.6s .05s ease-out forwards}
 #splash .dust i{position:absolute;width:var(--s);height:var(--s);border-radius:50%;background:#f1d690;opacity:0;box-shadow:0 0 6px #f1d690;animation:spD 2.6s calc(.6s + var(--d)) ease-out forwards}
-#splash .sp-mk{width:min(54vw,220px);aspect-ratio:1;filter:drop-shadow(0 22px 34px rgba(0,0,0,.45));animation:spM .8s 0s cubic-bezier(.16,1,.3,1) both;will-change:transform,opacity}
-#splash .sp-mk svg{width:100%;height:100%;display:block}
-#splash .wm{width:min(84vw,360px);margin-top:30px;animation:spW .8s .75s cubic-bezier(.16,1,.3,1) both;will-change:transform,opacity}
+#splash .sp-mk{width:min(56vw,230px);height:min(56vw,230px);flex:none;filter:drop-shadow(0 22px 34px rgba(0,0,0,.45));-webkit-filter:drop-shadow(0 22px 34px rgba(0,0,0,.45));animation:spM .7s 0s cubic-bezier(.16,1,.3,1) both}
+#splash .sp-mk svg{width:100%;height:100%;display:block;overflow:visible}
+#splash .wm{width:min(84vw,360px);height:calc(min(84vw,360px)*.2417);flex:none;margin-top:30px;animation:spW .8s .75s cubic-bezier(.16,1,.3,1) both;will-change:transform,opacity}
 #splash .shine{animation:spS 1.1s 1.3s cubic-bezier(.4,0,.2,1) both}
 #splash .hl{transform-origin:300px 100px;animation:spH .8s 1.05s cubic-bezier(.16,1,.3,1) both}
 #splash .w2{animation:spF .6s 1.25s ease-out both}
-#splash .ring{stroke-dasharray:1;animation:spDr .9s .1s cubic-bezier(.4,0,.2,1) both}
+#splash .ring{animation:spF .7s .1s ease-out both}
 #splash .t{animation:spF .3s calc(.2s + var(--i)*30ms) both}
 #splash .t0{transform-origin:256px 76px;animation:spP .5s .75s cubic-bezier(.16,1,.3,1) both}
 #splash .scene{animation:spF .6s .15s both}
 #splash .sun{animation:spSun 1.1s .15s cubic-bezier(.16,1,.3,1) both}
-#splash .stick{stroke-dasharray:1;animation:spDr .5s .35s cubic-bezier(.4,0,.2,1) both}
+#splash .stick{transform-origin:248px 336px;animation:spSt .5s .35s cubic-bezier(.16,1,.3,1) both}
 #splash .flag{transform-origin:252px 195px;animation:spU .5s .65s cubic-bezier(.16,1,.3,1) both}
 #splash .ball{transform-origin:294px 330px;animation:spRo .7s .6s cubic-bezier(.16,1,.3,1) both}
 #splash.out{animation:spO .7s cubic-bezier(.4,0,.2,1) forwards;pointer-events:none}
 #splash.out .sp-mk,#splash.out .wm{transition:transform .6s;transform:scale(1.04)}
 @keyframes spG{to{opacity:1}}
 @keyframes spD{0%{opacity:0;transform:translateY(0)}30%{opacity:.7}100%{opacity:0;transform:translateY(-70px)}}
-@keyframes spM{from{opacity:0;transform:scale(.9);filter:blur(10px)}}
+@keyframes spM{from{opacity:0;transform:scale(.92)}}
 @keyframes spS{from{transform:translateX(0)}to{transform:translateX(1000px)}}
 @keyframes spW{from{opacity:0;transform:translateY(12px)}}
 @keyframes spH{from{transform:scaleX(0);opacity:0}}
 @keyframes spF{from{opacity:0}}
 @keyframes spO{to{opacity:0}}
-@keyframes spDr{from{stroke-dashoffset:1}}
+@keyframes spSt{from{transform:scaleY(0)}}
 @keyframes spU{from{transform:scaleX(0);opacity:0}}
 @keyframes spP{from{opacity:0;transform:scale(.6)}}
 @keyframes spSun{from{transform:translateY(70px);opacity:.3}}
@@ -465,7 +465,7 @@ const F={
  green:{n:'Greensome',d:'beide abschlagen, dann abwechselnd',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  chap:{n:'Chapman',d:'Ballwechsel nach dem Abschlag',ball:'team',ts:2,tp:'6040',modes:M3,min:2,max:4},
  skins:{n:'Skins',d:'Lochgewinn mit Übertrag',ball:'ind',modes:{skins:100},min:2,max:4}};
-const VER='Version 16.3 · Regel-Assistent Marshal';
+const VER='Version 16.4 · Startanimation';
 const MODE={stroke:'Zählspiel',stable:'Stableford',match:'Matchplay',skins:'Skins'};
 
 /* ===== Hilfen ===== */
